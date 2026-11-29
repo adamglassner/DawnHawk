@@ -15,7 +15,7 @@ permissions:
 jobs:
   build:
     # Apple Silicon (arm64) runner, so the app runs natively on M-series Macs.
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
 
