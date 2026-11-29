@@ -28,7 +28,7 @@ import com.adamglassner.larksong.radio.StreamRadioEngine
 import com.adamglassner.larksong.ui.AlarmEdit
 import com.adamglassner.larksong.ui.App
 import com.adamglassner.larksong.ui.AppUi
-import com.adamglassner.larksong.ui.LarksongTheme
+import com.adamglassner.larksong.ui.DawnHawkTheme
 import com.adamglassner.larksong.ui.DesktopApp
 import com.adamglassner.larksong.ui.Page
 import com.adamglassner.larksong.ui.RingToast
@@ -49,7 +49,7 @@ private const val INSTANCE_PORT = 47833
 
 /** Remembers where the window was and how big, like other Windows apps. */
 private object WindowMemory {
-    private val prefs = Preferences.userRoot().node("com/adamglassner/larksong")
+    private val prefs = Preferences.userRoot().node("com/adamglassner/dawnhawk")
 
     data class Saved(val size: DpSize, val position: WindowPosition, val maximized: Boolean)
 
@@ -74,7 +74,7 @@ private object WindowMemory {
 
 @OptIn(FlowPreview::class)
 fun main(args: Array<String>) {
-    // Only one Larksong at a time (two would ring every alarm twice).
+    // Only one DawnHawk at a time (two would ring every alarm twice).
     // A second launch asks the running one to show its window, then exits.
     val server = try {
         ServerSocket(INSTANCE_PORT, 4, InetAddress.getLoopbackAddress())
@@ -83,7 +83,7 @@ fun main(args: Array<String>) {
         return
     }
     val showRequests = MutableStateFlow(0)
-    thread(isDaemon = true, name = "larksong-instance") {
+    thread(isDaemon = true, name = "dawnhawk-instance") {
         while (true) runCatching { server.accept().use { showRequests.value += 1 } }
     }
 
@@ -94,13 +94,14 @@ fun main(args: Array<String>) {
     com.adamglassner.larksong.sleep.SleepSounds.restore()
     Radio.restoreLastStation()
     if (Platform.isMac) {
-        // Clicking Larksong in the Dock brings the window back after it was closed to the menu bar.
+        // Clicking DawnHawk in the Dock brings the window back after it was closed to the menu bar.
         runCatching {
             java.awt.Desktop.getDesktop().addAppEventListener(object : java.awt.desktop.AppReopenedListener {
                 override fun appReopened(e: java.awt.desktop.AppReopenedEvent?) { showRequests.value += 1 }
             })
         }
     }
+    Platform.migrateAutostart()
     val startInTray = "--tray" in args
     val ui = AppUi()
 
@@ -127,7 +128,7 @@ fun main(args: Array<String>) {
             Scheduler.loop(notify) { a, at ->
                 val use24 = Store.settings.value.use24h
                 val what = com.adamglassner.larksong.ui.ringText(at, use24) + if (a.label.isNotBlank()) " · ${a.label}" else ""
-                notify("Upcoming alarm: $what", "Up already? Right-click the Larksong tray icon and choose Dismiss, or use the Alarms page.")
+                notify("Upcoming alarm: $what", "Up already? Right-click the DawnHawk tray icon and choose Dismiss, or use the Alarms page.")
             }
         }
         val alarmsNow by Store.alarms.collectAsState()
@@ -137,24 +138,24 @@ fun main(args: Array<String>) {
         if (!Platform.managedByLauncher) LaunchedEffect(Unit) {
             val st = checkForUpdate()
             if (st is Updater.Status.Available) {
-                notify("Larksong ${st.release.version} is available", "Open Settings in Larksong to download and install it.")
+                notify("DawnHawk ${st.release.version} is available", "Open Settings in DawnHawk to download and install it.")
             }
         }
 
         if (Platform.hasTray) Tray(
             icon = icon,
             state = trayState,
-            tooltip = "Larksong",
+            tooltip = "DawnHawk",
             onAction = { visible = true },
             menu = {
-                Item("Open Larksong", onClick = { visible = true })
+                Item("Open DawnHawk", onClick = { visible = true })
                 Item("New alarm", onClick = { visible = true; ui.page = Page.ALARMS; ui.alarmDialog = AlarmEdit(null) })
                 // Reading alarmsNow and trayTick keeps this item up to date.
                 Scheduler.soonest()?.let { (a, at) ->
                     if (alarmsNow.isNotEmpty() && at - trayTick < 24 * 60 * 60 * 1000L) {
                         Item("Dismiss next alarm (${com.adamglassner.larksong.ui.ringText(at, settings.use24h)})", onClick = {
                             com.adamglassner.larksong.ui.dismissNextAndTell(a, settings.use24h)
-                            notify("Alarm dismissed", "Larksong won't ring at ${com.adamglassner.larksong.ui.ringText(at, settings.use24h)}.")
+                            notify("Alarm dismissed", "DawnHawk won't ring at ${com.adamglassner.larksong.ui.ringText(at, settings.use24h)}.")
                         })
                     }
                 }
@@ -165,7 +166,7 @@ fun main(args: Array<String>) {
                     Item("Stop radio (${radio.station?.name ?: ""})", onClick = { Radio.stop() })
                 }
                 Separator()
-                Item("Quit Larksong", onClick = { DesktopApp.exit() })
+                Item("Quit DawnHawk", onClick = { DesktopApp.exit() })
             },
         )
 
@@ -186,13 +187,13 @@ fun main(args: Array<String>) {
                 // With a tray icon, closing hides to the tray; without one (some Linux desktops), it minimizes.
                 onCloseRequest = { if (Platform.hasTray) visible = false else mainState.isMinimized = true },
                 state = mainState,
-                title = "Larksong",
+                title = "DawnHawk",
                 icon = icon,
                 onPreviewKeyEvent = { ui.onKey(it) },
             ) {
                 LaunchedEffect(Unit) { window.minimumSize = Dimension(720, 540) }
                 LaunchedEffect(requests) { mainState.isMinimized = false; window.toFront() }
-                LarksongTheme(settings.style, settings.mode) { App(ui) }
+                DawnHawkTheme(settings.style, settings.mode) { App(ui) }
             }
         }
 
@@ -219,7 +220,7 @@ fun main(args: Array<String>) {
                     window.toFront()
                     window.requestFocus()
                 }
-                LarksongTheme(settings.style, settings.mode) { RingToast(r, settings.use24h) }
+                DawnHawkTheme(settings.style, settings.mode) { RingToast(r, settings.use24h) }
             }
         }
     }

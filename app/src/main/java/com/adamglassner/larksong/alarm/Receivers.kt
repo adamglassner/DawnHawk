@@ -7,7 +7,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
-import com.adamglassner.larksong.LarksongApp
+import com.adamglassner.larksong.DawnHawkApp
 import com.adamglassner.larksong.MainActivity
 import com.adamglassner.larksong.R
 import com.adamglassner.larksong.data.Store
@@ -63,7 +63,7 @@ class BedtimeReceiver : BroadcastReceiver() {
                 context, 3, Intent(context, MainActivity::class.java),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
-            val n = NotificationCompat.Builder(context, LarksongApp.CHANNEL_BEDTIME)
+            val n = NotificationCompat.Builder(context, DawnHawkApp.CHANNEL_BEDTIME)
                 .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle("Bedtime in ${b.remindMinutes} min")
                 .setContentText(
@@ -101,7 +101,7 @@ object Upcoming {
             ctx, 2, Intent(ctx, MainActivity::class.java).putExtra("tab", 1),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val n = NotificationCompat.Builder(ctx, LarksongApp.CHANNEL_UPCOMING)
+        val n = NotificationCompat.Builder(ctx, DawnHawkApp.CHANNEL_UPCOMING)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("Upcoming alarm")
             .setContentText("$day ${formatTime(time.hour, time.minute, use24)}" + if (a.label.isNotBlank()) " · ${a.label}" else "")

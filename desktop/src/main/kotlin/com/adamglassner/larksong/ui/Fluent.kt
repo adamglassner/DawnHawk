@@ -273,7 +273,7 @@ fun PageHeader(title: String, subtitle: String? = null, actions: @Composable Row
     val db = LocalDb.current
     if (db.style == ClockStyle.CLASSIC) {
         Column(Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 16.dp).background(db.p.surface).bevel(db.p.dark).padding(3.dp)) {
-            ClassicTitleBar("Larksong - $title")
+            ClassicTitleBar("DawnHawk - $title")
             Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) { DText(subtitle ?: title, 14.sp, db.p.text) }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, content = actions)

@@ -41,15 +41,15 @@ jobs:
         shell: bash
         run: |
           mkdir out
-          cp desktop/build/compose/binaries/main/exe/*.exe "out/Larksong-Setup-$V.exe"
-          cp desktop/build/compose/binaries/main/msi/*.msi "out/Larksong-$V.msi"
-          # Portable zip (Larksong\Larksong.exe and its runtime), which the Bytehawk Studio Launcher installs.
-          (cd desktop/build/compose/binaries/main/app && 7z a -tzip -mx=7 "$GITHUB_WORKSPACE/out/Larksong-$V-win-x64.zip" Larksong >/dev/null)
+          cp desktop/build/compose/binaries/main/exe/*.exe "out/DawnHawk-Setup-$V.exe"
+          cp desktop/build/compose/binaries/main/msi/*.msi "out/DawnHawk-$V.msi"
+          # Portable zip (DawnHawk\DawnHawk.exe and its runtime), which the Bytehawk Studio Launcher installs.
+          (cd desktop/build/compose/binaries/main/app && 7z a -tzip -mx=7 "$GITHUB_WORKSPACE/out/DawnHawk-$V-win-x64.zip" DawnHawk >/dev/null)
           ls -la out
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Larksong-windows
+          name: DawnHawk-windows
           path: out/
 
       # One release per version (windows-v1.2.0, …). The app's update button reads these.
@@ -60,13 +60,13 @@ jobs:
         run: |
           gh release delete windows --yes --cleanup-tag || true
           gh release delete "windows-v$V" --yes --cleanup-tag || true
-          gh release create "windows-v$V" "out/Larksong-Setup-$V.exe" "out/Larksong-$V.msi" "out/Larksong-$V-win-x64.zip" --latest=true \
-            --title "Larksong $V for Windows" \
-            --notes "Built from ${GITHUB_SHA::7}. Run Larksong-Setup-$V.exe to install or update, or use Settings → Check for updates in the app."
+          gh release create "windows-v$V" "out/DawnHawk-Setup-$V.exe" "out/DawnHawk-$V.msi" "out/DawnHawk-$V-win-x64.zip" --latest=true \
+            --title "DawnHawk $V for Windows" \
+            --notes "Built from ${GITHUB_SHA::7}. Run DawnHawk-Setup-$V.exe to install or update, or use Settings → Check for updates in the app."
 
       # A direct download link (no redirect) for stores like Microsoft's, which won't accept
       # GitHub release links. Served by GitHub Pages from the gh-pages branch:
-      # https://adamglassner.github.io/larksong/download/windows/<version>/Larksong-<version>.msi
+      # https://adamglassner.github.io/dawnhawk/download/windows/<version>/DawnHawk-<version>.msi
       # Keeps the five newest versions; the branch is rewritten each time so it stays small.
       - name: Publish to the download site
         shell: bash
@@ -75,14 +75,14 @@ jobs:
           git clone -q --depth 1 -b gh-pages "$REPO" site 2>/dev/null || mkdir -p site
           rm -rf site/.git
           mkdir -p "site/download/windows/$V"
-          cp "out/Larksong-$V.msi" "site/download/windows/$V/"
+          cp "out/DawnHawk-$V.msi" "site/download/windows/$V/"
           ls -d site/download/windows/*/ | sed 's:/$::' | sort -V | head -n -5 | xargs -r rm -rf
           touch site/.nojekyll
           {
-            echo '<!doctype html><meta charset="utf-8"><title>Larksong downloads</title>'
-            echo '<h1>Larksong for Windows</h1><ul>'
+            echo '<!doctype html><meta charset="utf-8"><title>DawnHawk downloads</title>'
+            echo '<h1>DawnHawk for Windows</h1><ul>'
             for d in $(ls site/download/windows | sort -Vr); do
-              echo "<li><a href=\"download/windows/$d/Larksong-$d.msi\">Larksong $d (MSI)</a></li>"
+              echo "<li><a href=\"download/windows/$d/DawnHawk-$d.msi\">DawnHawk $d (MSI)</a></li>"
             done
             echo '</ul><p>Older versions and other platforms: <a href="https://github.com/${{ github.repository }}/releases">Releases</a></p>'
           } > site/index.html
@@ -106,11 +106,11 @@ jobs:
             cat latest.json
           }
           cd out
-          manifest "windows-v$V" "Larksong $V for Windows" "Larksong-Setup-$V.exe" "Larksong-$V.msi"
+          manifest "windows-v$V" "DawnHawk $V for Windows" "DawnHawk-Setup-$V.exe" "DawnHawk-$V.msi"
           git init -q -b builds-windows
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git add "Larksong-Setup-$V.exe" latest.json
+          git add "DawnHawk-Setup-$V.exe" latest.json
           git commit -q -m "Installer $V from ${GITHUB_SHA::7}"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" builds-windows
 

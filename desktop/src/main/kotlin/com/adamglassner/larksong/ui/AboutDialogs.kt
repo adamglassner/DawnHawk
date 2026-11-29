@@ -25,11 +25,11 @@ fun ColumnScope.CreditsContent() {
     val db = LocalDb.current
     val p = db.p
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        DText("Larksong for ${Platform.name}", 18.sp, p.text, FontWeight.SemiBold, family = db.f.display)
+        DText("DawnHawk for ${Platform.name}", 18.sp, p.text, FontWeight.SemiBold, family = db.f.display)
         DText("Version $APP_VERSION", 13.sp, p.muted)
         DText("Created by Adam Glassner · The Glassnerds", 14.sp, p.text, FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))
     }
-    larksongCredits(DESKTOP_LIBS).forEach { g ->
+    dawnhawkCredits(DESKTOP_LIBS).forEach { g ->
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             DText(g.title, 14.sp, p.text, FontWeight.SemiBold)
             g.lines.forEach { line ->
@@ -40,7 +40,7 @@ fun ColumnScope.CreditsContent() {
             }
         }
     }
-    DText("Thank you for using Larksong.", 12.sp, p.muted)
+    DText("Thank you for using DawnHawk.", 12.sp, p.muted)
 }
 
 /** The What's new dialog's contents. */

@@ -26,7 +26,7 @@ class StreamRadioEngine : RadioEngine {
     override fun start(station: Station) {
         val my = ++generation
         runCatching { openConn?.disconnect() }
-        thread(isDaemon = true, name = "larksong-radio") { play(station.url, my) }
+        thread(isDaemon = true, name = "dawnhawk-radio") { play(station.url, my) }
     }
 
     override fun halt() {
@@ -44,7 +44,7 @@ class StreamRadioEngine : RadioEngine {
         conn.instanceFollowRedirects = false
         conn.connectTimeout = 10_000
         conn.readTimeout = 15_000
-        conn.setRequestProperty("User-Agent", "Larksong/1.0")
+        conn.setRequestProperty("User-Agent", "DawnHawk/1.0")
         conn.setRequestProperty("Icy-MetaData", "1")
         val code = conn.responseCode
         if (code in 300..399) {

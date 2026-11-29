@@ -28,7 +28,7 @@ android {
         getByName("debug") {
             storeFile = file("larksong-debug.keystore")
             storePassword = "android"
-            keyAlias = "larksong"
+            keyAlias = "dawnhawk"
             keyPassword = "android"
         }
     }

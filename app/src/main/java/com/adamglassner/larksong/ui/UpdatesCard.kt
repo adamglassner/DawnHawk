@@ -38,7 +38,7 @@ fun updatesDir(ctx: Context) = File(ctx.cacheDir, "updates")
 /** Opens Android's installer for a downloaded APK, asking for "install unknown apps" first if needed. */
 fun installApk(ctx: Context, file: File) {
     if (!ctx.packageManager.canRequestPackageInstalls()) {
-        Notices.show("Allow Larksong to install updates, then tap Install again")
+        Notices.show("Allow DawnHawk to install updates, then tap Install again")
         ctx.startActivity(
             Intent(AndroidSettings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${ctx.packageName}"))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
@@ -65,7 +65,7 @@ fun UpdatesCard(modifier: Modifier = Modifier) {
 
     DbCard(modifier.fillMaxWidth(), padding = 0.dp) {
         Column {
-            SettingRow("Larksong $APP_VERSION", when (val s = status) {
+            SettingRow("DawnHawk $APP_VERSION", when (val s = status) {
                 Updater.Status.Idle -> "Tap to check for a newer version"
                 Updater.Status.Checking -> "Checking GitHub…"
                 Updater.Status.UpToDate -> "You have the latest version"

@@ -429,8 +429,8 @@ fun AnalogClock(time: LocalTime, size: Dp, modifier: Modifier = Modifier) {
                 drawCircle(Color.White, r - 2 * u, cx, style = Stroke(2 * u))
                 drawCircle(face, r - 5 * u, cx)
             }
-            ClockStyle.LARKSONG -> {
-                // The rising sun from the Larksong icon, with indigo hands.
+            ClockStyle.DAWNHAWK -> {
+                // The rising sun from the DawnHawk icon, with indigo hands.
                 face = c(0xFFFFC857); hand = c(0xFF1B1640); sec = c(0xFF8A3E66); tick = c(0xFF1B1640); minorTick = c(0x991B1640)
                 drawCircle(Brush.radialGradient(listOf(c(0x66FFC857), Color.Transparent), cx, r * 1.12f), r * 1.12f, cx)
                 drawCircle(Brush.verticalGradient(listOf(c(0xFFFFD36B), c(0xFFFF7A59)), cx.y - r, cx.y + r), r, cx)
@@ -503,7 +503,7 @@ fun AnalogClock(time: LocalTime, size: Dp, modifier: Modifier = Modifier) {
             ClockStyle.RADIO -> for (i in 0 until 4) {
                 drawLine(tick, pt(i * 90f, 76 * u), pt(i * 90f, 62 * u), 4 * u)
             }
-            ClockStyle.LARKSONG -> for (i in 0 until 12) {
+            ClockStyle.DAWNHAWK -> for (i in 0 until 12) {
                 drawCircle(if (i % 3 == 0) tick else minorTick, (if (i % 3 == 0) 5f else 3f) * u, pt(i * 30f, 82 * u))
             }
             ClockStyle.DAWN -> for (i in 0 until 12) {
@@ -690,7 +690,7 @@ fun TerminalHero(use24: Boolean, showSeconds: Boolean, clockSize: Dp) {
     val now by rememberNow(500L)
     val t = java.time.LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(now), java.time.ZoneId.systemDefault())
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        DText("user@larksong:~$ clock --live", 13.sp, p.muted, family = MonoFont, modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp))
+        DText("user@dawnhawk:~$ clock --live", 13.sp, p.muted, family = MonoFont, modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp))
         AnalogClock(t.toLocalTime(), clockSize)
         Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.Bottom) {
@@ -718,7 +718,7 @@ fun Scanlines(modifier: Modifier = Modifier) {
     }
 }
 
-// ---------- Classic Larksong (Windows 95/98 look) ----------
+// ---------- Classic DawnHawk (Windows 95/98 look) ----------
 
 /** The two-tone 3D edge of Windows 95 controls: raised (buttons, panels) or sunken (fields, pressed). */
 fun Modifier.bevel(dark: Boolean, sunken: Boolean = false, width: Dp = 2.dp): Modifier = drawWithContent {

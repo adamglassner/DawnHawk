@@ -34,17 +34,17 @@ compose.desktop {
 
         nativeDistributions {
             targetFormats(TargetFormat.Exe, TargetFormat.Msi, TargetFormat.Deb, TargetFormat.Rpm)
-            packageName = "Larksong"
+            packageName = "DawnHawk"
             packageVersion = appVersion
-            description = "Larksong alarm clock"
+            description = "DawnHawk alarm clock"
             vendor = "Adam Glassner"
             copyright = "© 2026 Adam Glassner"
             includeAllModules = true
 
             windows {
-                iconFile.set(project.file("icons/larksong.ico"))
+                iconFile.set(project.file("icons/dawnhawk.ico"))
                 menu = true
-                menuGroup = "Larksong"
+                menuGroup = "DawnHawk"
                 shortcut = true
                 dirChooser = true
                 perUserInstall = true
@@ -54,16 +54,16 @@ compose.desktop {
 
             macOS {
                 bundleID = "com.adamglassner.larksong"
-                iconFile.set(project.file("icons/larksong.icns"))
-                dockName = "Larksong"
+                iconFile.set(project.file("icons/dawnhawk.icns"))
+                dockName = "DawnHawk"
                 appCategory = "public.app-category.utilities"
                 // jpackage on macOS needs a version whose first number is at least 1 (ours is).
                 packageVersion = appVersion
             }
 
             linux {
-                packageName = "larksong"
-                iconFile.set(project.file("icons/larksong.png"))
+                packageName = "dawnhawk"
+                iconFile.set(project.file("icons/dawnhawk.png"))
                 shortcut = true
                 menuGroup = "Utility"
                 appCategory = "Utility"
@@ -80,7 +80,7 @@ compose.desktop {
 // The app reads its own version from this resource.
 tasks.processResources {
     inputs.property("appVersion", appVersion)
-    filesMatching("larksong-version.txt") { expand("version" to appVersion) }
+    filesMatching("dawnhawk-version.txt") { expand("version" to appVersion) }
 }
 
 // Renders the phone screens to PNGs at phone sizes (see Previews.kt).

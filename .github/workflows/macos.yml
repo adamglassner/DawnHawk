@@ -42,14 +42,14 @@ jobs:
       # unsigned code at all). macOS asks once before opening it; see the release notes.
       - name: Sign (ad hoc) and make the disk image
         run: |
-          APP="desktop/build/compose/binaries/main/app/Larksong.app"
+          APP="desktop/build/compose/binaries/main/app/DawnHawk.app"
           codesign --force --deep --sign - "$APP"
           codesign --verify --deep --strict "$APP" && echo "signature ok"
           lipo -archs "$APP/Contents/runtime/Contents/Home/lib/libjvm.dylib" 2>/dev/null || file "$APP/Contents/runtime/Contents/Home/lib/server/libjvm.dylib"
           mkdir -p dmg out
           cp -R "$APP" dmg/
           ln -s /Applications dmg/Applications
-          hdiutil create -volname "Larksong" -srcfolder dmg -ov -format UDZO "out/Larksong-$V-arm64.dmg"
+          hdiutil create -volname "DawnHawk" -srcfolder dmg -ov -format UDZO "out/DawnHawk-$V-arm64.dmg"
           ls -la out
 
       - name: Publish release
@@ -57,23 +57,23 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete "macos-v$V" --yes --cleanup-tag || true
-          gh release create "macos-v$V" "out/Larksong-$V-arm64.dmg" --latest=false \
-            --title "Larksong $V for macOS (Apple Silicon)" \
+          gh release create "macos-v$V" "out/DawnHawk-$V-arm64.dmg" --latest=false \
+            --title "DawnHawk $V for macOS (Apple Silicon)" \
             --notes "For Macs with Apple Silicon (M1 and newer), macOS 12 or later. Built from ${GITHUB_SHA::7}.
 
-          To install: open Larksong-$V-arm64.dmg and drag Larksong into Applications.
+          To install: open DawnHawk-$V-arm64.dmg and drag DawnHawk into Applications.
 
-          The first time you open it, macOS says it can't check the app for malicious software (it isn't notarized by Apple yet). Open System Settings → Privacy & Security, scroll down and click **Open Anyway** next to Larksong (on older macOS: right-click Larksong in Applications and choose Open). You only need to do this once."
+          The first time you open it, macOS says it can't check the app for malicious software (it isn't notarized by Apple yet). Open System Settings → Privacy & Security, scroll down and click **Open Anyway** next to DawnHawk (on older macOS: right-click DawnHawk in Applications and choose Open). You only need to do this once."
 
       # latest.json tells the app's update button about this version without using GitHub's
       # rate-limited API (read from raw.githubusercontent.com).
       - name: Save to builds-macos branch
         run: |
           cd out
-          f="Larksong-$V-arm64.dmg"
+          f="DawnHawk-$V-arm64.dmg"
           size=$(wc -c < "$f" | tr -d ' ')
           base="https://github.com/${{ github.repository }}"
-          printf '{"version":"%s","title":"Larksong %s for macOS","page":"%s/releases/tag/macos-v%s","assets":[{"name":"%s","url":"%s/releases/download/macos-v%s/%s","size":%s}]}\n' \
+          printf '{"version":"%s","title":"DawnHawk %s for macOS","page":"%s/releases/tag/macos-v%s","assets":[{"name":"%s","url":"%s/releases/download/macos-v%s/%s","size":%s}]}\n' \
             "$V" "$V" "$base" "$V" "$f" "$base" "$V" "$f" "$size" > latest.json
           cat latest.json
           git init -q -b builds-macos

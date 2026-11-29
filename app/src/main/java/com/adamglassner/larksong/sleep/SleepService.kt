@@ -15,7 +15,7 @@ import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
-import com.adamglassner.larksong.LarksongApp
+import com.adamglassner.larksong.DawnHawkApp
 import com.adamglassner.larksong.MainActivity
 import com.adamglassner.larksong.R
 import com.adamglassner.larksong.data.Store
@@ -72,7 +72,7 @@ class SleepService : Service() {
             val t = java.time.Instant.ofEpochMilli(st.endsAt).atZone(java.time.ZoneId.systemDefault())
             "Turns off at ${formatTime(t.hour, t.minute, Store.settings.value.use24h)}"
         } else "Playing until you stop it"
-        return NotificationCompat.Builder(this, LarksongApp.CHANNEL_SLEEP)
+        return NotificationCompat.Builder(this, DawnHawkApp.CHANNEL_SLEEP)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("Sleep sounds · ${st.sound.label}")
             .setContentText(text)
@@ -87,8 +87,8 @@ class SleepService : Service() {
     private fun startAudio() {
         running = true
         val pm = getSystemService(PowerManager::class.java)
-        wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "larksong:sleep").apply { setReferenceCounted(false); acquire(13 * 60 * 60_000L) }
-        worker = thread(name = "larksong-sleep") {
+        wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "dawnhawk:sleep").apply { setReferenceCounted(false); acquire(13 * 60 * 60_000L) }
+        worker = thread(name = "dawnhawk-sleep") {
             var track: AudioTrack? = null
             try {
                 val minBuf = AudioTrack.getMinBufferSize(RATE, AudioFormat.CHANNEL_OUT_STEREO, AudioFormat.ENCODING_PCM_16BIT)

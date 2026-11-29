@@ -10,7 +10,7 @@ import com.adamglassner.larksong.data.ClockStyle
 import com.adamglassner.larksong.data.Store
 import com.adamglassner.larksong.data.ThemeMode
 import com.adamglassner.larksong.ui.ClockScreen
-import com.adamglassner.larksong.ui.LarksongTheme
+import com.adamglassner.larksong.ui.DawnHawkTheme
 import com.adamglassner.larksong.ui.LocalDb
 import com.adamglassner.larksong.ui.skyBackground
 import org.jetbrains.skia.EncodedImageFormat
@@ -24,13 +24,13 @@ import kotlin.system.exitProcess
  */
 fun main(args: Array<String>) {
     val out = File(args.getOrElse(0) { "previews" }).apply { mkdirs() }
-    Store.init(Files.createTempDirectory("larksong-preview").toFile())
+    Store.init(Files.createTempDirectory("dawnhawk-preview").toFile())
 
     fun shot(name: String, style: ClockStyle, mode: ThemeMode, widthDp: Int, heightDp: Int, content: @Composable () -> Unit) {
         Store.updateSettings { it.copy(style = style, mode = mode) }
         val d = 2f
         val scene = ImageComposeScene((widthDp * d).toInt(), (heightDp * d).toInt(), Density(d)) {
-            LarksongTheme(style, mode) {
+            DawnHawkTheme(style, mode) {
                 Box(Modifier.fillMaxSize().then(skyBackground(LocalDb.current.p))) { content() }
             }
         }

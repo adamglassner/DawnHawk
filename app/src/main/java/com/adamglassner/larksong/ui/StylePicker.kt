@@ -36,7 +36,7 @@ import androidx.compose.ui.unit.sp
 import com.adamglassner.larksong.data.ClockStyle
 
 fun styleName(style: ClockStyle): String = when (style) {
-    ClockStyle.LARKSONG -> "Larksong"
+    ClockStyle.DAWNHAWK -> "DawnHawk"
     ClockStyle.DAWN -> "Dawn"
     ClockStyle.DUSK -> "Dusk"
     ClockStyle.STOCK -> "Stock"
@@ -45,14 +45,14 @@ fun styleName(style: ClockStyle): String = when (style) {
     ClockStyle.RETRO -> "Retro"
     ClockStyle.RADIO -> "Radio"
     ClockStyle.TERMINAL -> "Terminal"
-    ClockStyle.CLASSIC -> "Classic Larksong"
+    ClockStyle.CLASSIC -> "Classic DawnHawk"
 }
 
 data class StyleGroup(val title: String, val blurb: String, val styles: List<ClockStyle>)
 
 /** How styles are grouped in Settings. */
 val STYLE_GROUPS = listOf(
-    StyleGroup("Larksong", "Sky colors from the Larksong icon", listOf(ClockStyle.LARKSONG, ClockStyle.DAWN, ClockStyle.DUSK)),
+    StyleGroup("DawnHawk", "Sky colors from the DawnHawk icon", listOf(ClockStyle.DAWNHAWK, ClockStyle.DAWN, ClockStyle.DUSK)),
     StyleGroup("Everyday", "Clean and simple", listOf(ClockStyle.STOCK, ClockStyle.MODERN, ClockStyle.COLORS)),
     StyleGroup("Throwback", "Retro looks · Radio adds a world radio tuner", listOf(ClockStyle.RETRO, ClockStyle.RADIO, ClockStyle.TERMINAL, ClockStyle.CLASSIC)),
 )
@@ -101,7 +101,7 @@ fun StyleCard(style: ClockStyle, selected: Boolean, modifier: Modifier, onClick:
 private fun StyleSwatch(style: ClockStyle) {
     val full = Modifier.fillMaxSize()
     when (style) {
-        ClockStyle.LARKSONG -> Box(full.background(Brush.verticalGradient(LARKSONG_SKY)), contentAlignment = Alignment.Center) {
+        ClockStyle.DAWNHAWK -> Box(full.background(Brush.verticalGradient(DAWNHAWK_SKY)), contentAlignment = Alignment.Center) {
             Box(Modifier.offset(y = 14.dp).size(40.dp).clip(CircleShape).background(Brush.verticalGradient(listOf(c(0xFFFFD36B), c(0xFFFF7A59)))))
             DText("10:09", 20.sp, c(0xFFFFF4DE), FontWeight.SemiBold, family = OutfitFont)
         }

@@ -11,12 +11,12 @@ import java.net.HttpURLConnection
 import java.net.URI
 
 /**
- * Checks GitHub Releases for a newer Larksong and downloads it.
+ * Checks GitHub Releases for a newer DawnHawk and downloads it.
  * Releases are tagged per platform: android-v1.2.0, windows-v1.2.0, …
  */
 object Updater {
-    /** The GitHub repository that publishes Larksong builds (must be public). */
-    const val REPO = "adamglassner/larksong"
+    /** The GitHub repository that publishes DawnHawk builds (must be public). */
+    const val REPO = "adamglassner/dawnhawk"
 
     data class Release(val version: String, val title: String, val notes: String, val assetUrl: String, val assetName: String, val size: Long, val page: String)
 
@@ -50,7 +50,7 @@ object Updater {
             c.instanceFollowRedirects = false
             c.connectTimeout = 10_000
             c.readTimeout = 20_000
-            c.setRequestProperty("User-Agent", "Larksong-updater")
+            c.setRequestProperty("User-Agent", "DawnHawk-updater")
             c.setRequestProperty("Accept", if (u.contains("api.github.com")) "application/vnd.github+json" else "application/octet-stream")
             val code = c.responseCode
             if (code in 300..399) {
@@ -108,7 +108,7 @@ object Updater {
             val c = open("https://api.github.com/repos/$REPO/releases?per_page=30")
             val code = c.responseCode
             if (code == 404) {
-                Status.Failed("Updates aren't available yet: the Larksong repository on GitHub needs to be public.")
+                Status.Failed("Updates aren't available yet: the DawnHawk repository on GitHub needs to be public.")
             } else if (code == 403 || code == 429) {
                 Status.Failed("GitHub is limiting update checks right now (too many in the last hour). Try again in a little while.")
             } else if (code !in 200..299) {

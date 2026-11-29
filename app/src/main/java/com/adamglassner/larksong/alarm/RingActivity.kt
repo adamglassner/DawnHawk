@@ -38,7 +38,7 @@ import com.adamglassner.larksong.data.Store
 import com.adamglassner.larksong.ui.BigButton
 import com.adamglassner.larksong.ui.BigReadout
 import com.adamglassner.larksong.ui.DText
-import com.adamglassner.larksong.ui.LarksongTheme
+import com.adamglassner.larksong.ui.DawnHawkTheme
 import com.adamglassner.larksong.ui.DbIcons
 import com.adamglassner.larksong.ui.LedWindow
 import com.adamglassner.larksong.ui.LocalDb
@@ -72,7 +72,7 @@ class RingActivity : ComponentActivity() {
             val settings by Store.settings.collectAsState()
             val ringing by AlarmService.ringing.collectAsState()
             LaunchedEffect(ringing) { if (ringing == null) finish() }
-            LarksongTheme(settings.style, settings.mode) {
+            DawnHawkTheme(settings.style, settings.mode) {
                 val r = ringing
                 if (r != null) RingScreen(
                     r,

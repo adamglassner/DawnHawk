@@ -29,16 +29,16 @@ object Platform {
             isMac -> File(home, "Library/Application Support")
             else -> System.getenv("XDG_CONFIG_HOME")?.takeIf { it.isNotBlank() }?.let { File(it) }
         } ?: File(home, ".config")
-        val dir = File(base, "Larksong")
+        val dir = File(base, "DawnHawk")
         if (!dir.exists()) {
-            // Bring over alarms and settings from before the app was renamed (it was called Daybreak).
-            val old = File(base, "Daybreak")
-            if (old.isDirectory) runCatching { old.copyRecursively(dir) }
+            // Bring over alarms and settings from before the app was renamed (Larksong, and before that Daybreak).
+            val old = listOf("Larksong", "Daybreak").map { File(base, it) }.firstOrNull { it.isDirectory }
+            if (old != null) runCatching { old.copyRecursively(dir) }
         }
         return dir.apply { mkdirs() }
     }
 
-    /** The installed launcher (Larksong.exe, Larksong.app/Contents/MacOS/Larksong or /opt/larksong/bin/Larksong); null in a dev build. */
+    /** The installed launcher (DawnHawk.exe, DawnHawk.app/Contents/MacOS/DawnHawk or /opt/dawnhawk/bin/DawnHawk); null in a dev build. */
     private val appExe: String? get() = System.getProperty("jpackage.app-path")
 
     /** The app icon installed with the Linux package (a PNG in its lib folder), for notifications and autostart. */
@@ -62,7 +62,7 @@ object Platform {
         get() {
             val config = System.getenv("XDG_CONFIG_HOME")?.takeIf { it.isNotBlank() }?.let { File(it) }
                 ?: File(System.getProperty("user.home"), ".config")
-            return File(config, "autostart/larksong.desktop")
+            return File(config, "autostart/dawnhawk.desktop")
         }
 
     /** macOS: a login item (a LaunchAgent in ~/Library/LaunchAgents). */
@@ -77,9 +77,30 @@ object Platform {
         if (p.waitFor(10, TimeUnit.SECONDS)) p.exitValue() else -1
     }.getOrDefault(-1)
 
+    /**
+     * DawnHawk used to be called Larksong. If Larksong was set to start at sign-in, move that
+     * setting over to DawnHawk (the old entry points at a program that's no longer there).
+     */
+    fun migrateAutostart() {
+        if (!canAutostart) return
+        runCatching {
+            val wasOn = when {
+                isWindows -> run("reg", "query", RUN_KEY, "/v", "Larksong") == 0
+                isMac -> launchAgent.isFile && "Larksong" in launchAgent.readText()
+                else -> File(autostartFile.parentFile, "larksong.desktop").isFile
+            }
+            if (!wasOn) return
+            when {
+                isWindows -> run("reg", "delete", RUN_KEY, "/v", "Larksong", "/f")
+                isLinux -> File(autostartFile.parentFile, "larksong.desktop").delete()
+            }
+            setAutostart(true)
+        }
+    }
+
     fun isAutostartOn(): Boolean = when {
         !canAutostart -> false
-        isWindows -> run("reg", "query", RUN_KEY, "/v", "Larksong") == 0
+        isWindows -> run("reg", "query", RUN_KEY, "/v", "DawnHawk") == 0
         isMac -> launchAgent.isFile
         else -> autostartFile.isFile
     }
@@ -87,8 +108,8 @@ object Platform {
     fun setAutostart(on: Boolean) {
         val exe = appExe ?: return
         if (isWindows) {
-            if (on) run("reg", "add", RUN_KEY, "/v", "Larksong", "/t", "REG_SZ", "/d", "\"$exe\" --tray", "/f")
-            else run("reg", "delete", RUN_KEY, "/v", "Larksong", "/f")
+            if (on) run("reg", "add", RUN_KEY, "/v", "DawnHawk", "/t", "REG_SZ", "/d", "\"$exe\" --tray", "/f")
+            else run("reg", "delete", RUN_KEY, "/v", "DawnHawk", "/f")
         } else if (isMac) {
             val f = launchAgent
             if (on) {
@@ -121,7 +142,7 @@ object Platform {
                         """
                         [Desktop Entry]
                         Type=Application
-                        Name=Larksong
+                        Name=DawnHawk
                         Comment=Alarm clock
                         Exec="$exe" --tray
                         Icon=$linuxIcon
@@ -147,7 +168,7 @@ object Platform {
             fun q(s: String) = "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
             run("osascript", "-e", "display notification ${q(text)} with title ${q(title)}") == 0
         }
-        isLinux -> run("notify-send", "--app-name=Larksong", "--icon=$linuxIcon", title, text) == 0
+        isLinux -> run("notify-send", "--app-name=DawnHawk", "--icon=$linuxIcon", title, text) == 0
         else -> false
     }
 
@@ -215,14 +236,14 @@ object Platform {
     }
     val updateTagPrefix: String get() = if (isWindows) "windows-v" else if (isMac) "macos-v" else "linux-v"
 
-    /** Starts installing a downloaded update. Returns true if Larksong should quit now. */
+    /** Starts installing a downloaded update. Returns true if DawnHawk should quit now. */
     fun openInstaller(file: File): Boolean {
         if (isWindows) {
             ProcessBuilder(file.absolutePath).start()
             return true
         }
         if (isMac) {
-            // Opens the disk image in Finder; drag Larksong into Applications to replace this one.
+            // Opens the disk image in Finder; drag DawnHawk into Applications to replace this one.
             ProcessBuilder("open", file.absolutePath).start()
             return true
         }

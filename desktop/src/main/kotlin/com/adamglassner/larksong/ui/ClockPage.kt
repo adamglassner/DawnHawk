@@ -167,7 +167,7 @@ private fun RadioHero(settings: Settings) {
             }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            DText("LARKSONG", 12.sp, c(0xFF9A8F84), FontWeight.Bold, italic = true, letterSpacing = 1.2.sp, modifier = Modifier.weight(1f))
+            DText("DAWNHAWK", 12.sp, c(0xFF9A8F84), FontWeight.Bold, italic = true, letterSpacing = 1.2.sp, modifier = Modifier.weight(1f))
             val nt = next?.let { local(it) }
             DText(if (nt != null) "WAKE ${formatTime(nt.hour, nt.minute, settings.use24h)}" else "WAKE OFF", 12.sp, c(0xFF9A8F84), FontWeight.Bold, italic = true, letterSpacing = 1.2.sp)
             Spacer(Modifier.width(6.dp))

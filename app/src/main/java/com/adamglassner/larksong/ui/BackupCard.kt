@@ -33,7 +33,7 @@ private fun restore(ctx: Context, text: String, replace: Boolean) {
     Notices.show(if (replace) "Restored $n alarm(s)" else "Added $n alarm(s)")
 }
 
-/** Back up alarms to a .json file, or restore them (the same format Larksong Classic uses). */
+/** Back up alarms to a .json file, or restore them (the same format DawnHawk Classic uses). */
 @Composable
 fun BackupCard(modifier: Modifier = Modifier) {
     val ctx = LocalContext.current
@@ -43,7 +43,7 @@ fun BackupCard(modifier: Modifier = Modifier) {
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
         if (uri != null) {
             val ok = runCatching {
-                ctx.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(Store.exportBackup("Larksong $APP_VERSION for Android").toByteArray()) }
+                ctx.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(Store.exportBackup("DawnHawk $APP_VERSION for Android").toByteArray()) }
             }.isSuccess
             Notices.show(if (ok) "Alarms backed up" else "The backup couldn't be saved")
         }
@@ -51,7 +51,7 @@ fun BackupCard(modifier: Modifier = Modifier) {
     val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) {
             val text = runCatching { ctx.contentResolver.openInputStream(uri)!!.use { it.readBytes().toString(Charsets.UTF_8) } }.getOrNull()
-            if (text == null || Store.backupAlarmCount(text) < 0) Notices.show("That doesn't look like a Larksong backup")
+            if (text == null || Store.backupAlarmCount(text) < 0) Notices.show("That doesn't look like a DawnHawk backup")
             else pending = text
         }
     }
@@ -59,10 +59,10 @@ fun BackupCard(modifier: Modifier = Modifier) {
     DbCard(modifier.fillMaxWidth(), padding = 0.dp) {
         Column {
             SettingRow("Back up alarms", "Saves alarms, bedtime and world clocks to a file", onClick = {
-                save.launch("larksong-alarms-${LocalDate.now()}.json")
-            }) { LinkButton("Back up") { save.launch("larksong-alarms-${LocalDate.now()}.json") } }
+                save.launch("dawnhawk-alarms-${LocalDate.now()}.json")
+            }) { LinkButton("Back up") { save.launch("dawnhawk-alarms-${LocalDate.now()}.json") } }
             Divider()
-            SettingRow("Restore alarms", "From a Larksong or Larksong Classic backup", onClick = {
+            SettingRow("Restore alarms", "From a DawnHawk or DawnHawk Classic backup", onClick = {
                 open.launch(arrayOf("application/json", "text/plain", "application/octet-stream", "*/*"))
             }) { LinkButton("Restore") { open.launch(arrayOf("application/json", "text/plain", "application/octet-stream", "*/*")) } }
         }

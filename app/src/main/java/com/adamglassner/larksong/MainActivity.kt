@@ -72,7 +72,7 @@ import com.adamglassner.larksong.ui.AlarmsScreen
 import com.adamglassner.larksong.ui.BedtimeScreen
 import com.adamglassner.larksong.ui.ClockScreen
 import com.adamglassner.larksong.ui.DText
-import com.adamglassner.larksong.ui.LarksongTheme
+import com.adamglassner.larksong.ui.DawnHawkTheme
 import com.adamglassner.larksong.ui.DbIcons
 import com.adamglassner.larksong.ui.Issue
 import com.adamglassner.larksong.ui.LocalDb
@@ -101,7 +101,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val settings by Store.settings.collectAsState()
-            LarksongTheme(settings.style, settings.mode) {
+            DawnHawkTheme(settings.style, settings.mode) {
                 val p = LocalDb.current.p
                 DisposableEffect(p.dark) {
                     val style = if (p.dark) SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
@@ -160,7 +160,7 @@ private fun App(initialTab: Int) {
     LaunchedEffect(Unit) {
         val st = com.adamglassner.larksong.ui.checkForUpdate()
         if (st is com.adamglassner.larksong.update.Updater.Status.Available) {
-            com.adamglassner.larksong.ui.Notices.show("Larksong ${st.release.version} is available. Update it in Settings.")
+            com.adamglassner.larksong.ui.Notices.show("DawnHawk ${st.release.version} is available. Update it in Settings.")
         }
     }
     var askedNotif by rememberSaveable { mutableStateOf(false) }
@@ -239,7 +239,7 @@ private fun NavBar(selected: Int, onSelect: (Int) -> Unit) {
         ClockStyle.TERMINAL -> p.bg
         ClockStyle.CLASSIC -> p.surface
         ClockStyle.MODERN -> p.bg
-        ClockStyle.LARKSONG, ClockStyle.DAWN, ClockStyle.DUSK -> p.surface
+        ClockStyle.DAWNHAWK, ClockStyle.DAWN, ClockStyle.DUSK -> p.surface
     }
     Column(Modifier.fillMaxWidth().background(barColor)) {
         val lineColor = when (db.style) {

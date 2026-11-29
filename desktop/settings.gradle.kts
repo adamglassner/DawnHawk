@@ -12,4 +12,4 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Larksong"
+rootProject.name = "DawnHawk"

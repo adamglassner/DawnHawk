@@ -184,7 +184,7 @@ fun ClockScreen(
                 ClockStyle.TERMINAL -> Box(Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
                     TerminalHero(settings.use24h, settings.showSeconds, 190.dp)
                 }
-                ClockStyle.CLASSIC -> ClassicWindow("Larksong - Clock", Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                ClockStyle.CLASSIC -> ClassicWindow("DawnHawk - Clock", Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                     StandardHero(settings)
                 }
                 else -> StandardHero(settings)
@@ -495,7 +495,7 @@ private fun RadioClock(
             }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            DText("LARKSONG", 12.sp, p.muted, FontWeight.Bold, italic = true, letterSpacing = 1.2.sp, modifier = Modifier.weight(1f))
+            DText("DAWNHAWK", 12.sp, p.muted, FontWeight.Bold, italic = true, letterSpacing = 1.2.sp, modifier = Modifier.weight(1f))
             DText(if (nextText != null) "WAKE $nextText" else "WAKE OFF", 12.sp, p.muted, FontWeight.Bold, italic = true, letterSpacing = 1.2.sp)
             Spacer(Modifier.width(6.dp))
             Box(Modifier.size(8.dp).clip(RoundedCornerShape(4.dp)).background(if (nextText != null) p.led else p.ledOff))

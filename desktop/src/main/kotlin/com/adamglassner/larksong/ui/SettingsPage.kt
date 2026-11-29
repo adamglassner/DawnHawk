@@ -34,7 +34,7 @@ import java.io.File
 /** The running app's version (from the build). */
 val APP_VERSION: String by lazy {
     runCatching {
-        Thread.currentThread().contextClassLoader.getResourceAsStream("larksong-version.txt")?.bufferedReader()?.use { it.readText().trim() }
+        Thread.currentThread().contextClassLoader.getResourceAsStream("dawnhawk-version.txt")?.bufferedReader()?.use { it.readText().trim() }
     }.getOrNull()?.takeIf { it.isNotBlank() && !it.startsWith("$") } ?: "dev"
 }
 
@@ -43,10 +43,10 @@ val shortcutKey: String get() = if (Platform.isMac) "⌘" else "Ctrl+"
 
 suspend fun checkForUpdate() = Updater.check(APP_VERSION, Platform.updateTagPrefix, Platform.updateAsset)
 
-/** Runs a downloaded installer and closes Larksong so it can be replaced. */
+/** Runs a downloaded installer and closes DawnHawk so it can be replaced. */
 fun installUpdate(file: File) {
     runCatching { Platform.openInstaller(file) }
-        .onSuccess { quit -> if (quit) DesktopApp.exit() else Notices.show("Finish the install, then restart Larksong") }
+        .onSuccess { quit -> if (quit) DesktopApp.exit() else Notices.show("Finish the install, then restart DawnHawk") }
         .onFailure { Notices.show("Couldn't start the installer. The package is in ${file.parent}") }
 }
 
@@ -128,9 +128,9 @@ fun SettingsPage(settings: Settings) {
             SettingsCard(
                 "Closing the window",
                 when {
-                    Platform.isMac && Platform.hasTray -> "Larksong keeps running in the menu bar so alarms still ring. To quit, click its menu bar icon and choose Quit. A sleeping Mac can't ring an alarm."
-                    Platform.hasTray -> "Larksong keeps running in ${Platform.trayPlace} so alarms still ring. To exit, right-click its icon and choose Quit. A sleeping ${Platform.computer} can't ring an alarm."
-                    else -> "Closing minimizes Larksong so alarms still ring. A sleeping ${Platform.computer} can't ring an alarm."
+                    Platform.isMac && Platform.hasTray -> "DawnHawk keeps running in the menu bar so alarms still ring. To quit, click its menu bar icon and choose Quit. A sleeping Mac can't ring an alarm."
+                    Platform.hasTray -> "DawnHawk keeps running in ${Platform.trayPlace} so alarms still ring. To exit, right-click its icon and choose Quit. A sleeping ${Platform.computer} can't ring an alarm."
+                    else -> "Closing minimizes DawnHawk so alarms still ring. A sleeping ${Platform.computer} can't ring an alarm."
                 },
                 DbIcons.Close,
             )
@@ -140,19 +140,19 @@ fun SettingsPage(settings: Settings) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             SettingsCard("Back up alarms", "Saves alarms, bedtime and world clocks to a .json file", DbIcons.Download) {
                 FButton("Back up...") {
-                    val f = Platform.pickBackupFile(true, "larksong-alarms-${java.time.LocalDate.now()}.json")
+                    val f = Platform.pickBackupFile(true, "dawnhawk-alarms-${java.time.LocalDate.now()}.json")
                     if (f != null) {
-                        val ok = runCatching { f.writeText(Store.exportBackup("Larksong $APP_VERSION for ${Platform.name}")) }.isSuccess
+                        val ok = runCatching { f.writeText(Store.exportBackup("DawnHawk $APP_VERSION for ${Platform.name}")) }.isSuccess
                         Notices.show(if (ok) "Alarms backed up to ${f.name}" else "The backup couldn't be saved there")
                     }
                 }
             }
-            SettingsCard("Restore alarms", "From a Larksong or Larksong Classic backup (Larksong Classic runs on Windows 95 to 11)", DbIcons.Alarm) {
+            SettingsCard("Restore alarms", "From a DawnHawk or DawnHawk Classic backup (DawnHawk Classic runs on Windows 95 to 11)", DbIcons.Alarm) {
                 FButton("Restore...") {
                     val f = Platform.pickBackupFile(false, "")
                     if (f != null) {
                         val text = runCatching { f.readText() }.getOrNull()
-                        if (text == null || Store.backupAlarmCount(text) < 0) Notices.show("That doesn't look like a Larksong backup")
+                        if (text == null || Store.backupAlarmCount(text) < 0) Notices.show("That doesn't look like a DawnHawk backup")
                         else restoreText = text
                     }
                 }
@@ -164,7 +164,7 @@ fun SettingsPage(settings: Settings) {
         val progressRow: (@Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit)? =
             if (dl != null) { { ProgressBar(dl.progress) } } else null
         SettingsCard(
-            "Larksong $APP_VERSION",
+            "DawnHawk $APP_VERSION",
             when (val s = update) {
                 Updater.Status.Idle -> if (Platform.managedByLauncher) "Kept up to date by Bytehawk Studio Launcher" else "Check GitHub for a newer version"
                 Updater.Status.Checking -> "Checking for updates…"
@@ -180,7 +180,7 @@ fun SettingsPage(settings: Settings) {
             when (val s = update) {
                 is Updater.Status.Available -> FButton("Download and install", accent = true) {
                     scope.launch {
-                        val dir = File(System.getProperty("java.io.tmpdir"), "Larksong-update")
+                        val dir = File(System.getProperty("java.io.tmpdir"), "DawnHawk-update")
                         Updater.download(s.release, dir)?.let { installUpdate(it) }
                     }
                 }
@@ -192,7 +192,7 @@ fun SettingsPage(settings: Settings) {
 
         SectionTitle("About")
         SettingsCard(
-            "Larksong for ${Platform.name}",
+            "DawnHawk for ${Platform.name}",
             "Version $APP_VERSION · Weather by Open-Meteo · Radio by radio-browser.info · Keyboard: ${shortcutKey}1–5 switch pages, ${shortcutKey}N new alarm, $shortcutKey, settings, Esc closes dialogs",
             DbIcons.Alarm,
         )
@@ -201,7 +201,7 @@ fun SettingsPage(settings: Settings) {
             Icon(DbIcons.Chevron, null, tint = p.muted, modifier = Modifier.size(16.dp))
         }
         Spacer(Modifier.height(4.dp))
-        SettingsCard("What's new", "Changes in each version of Larksong", DbIcons.Bell, onClick = { aboutDialog = "changes" }) {
+        SettingsCard("What's new", "Changes in each version of DawnHawk", DbIcons.Bell, onClick = { aboutDialog = "changes" }) {
             Icon(DbIcons.Chevron, null, tint = p.muted, modifier = Modifier.size(16.dp))
         }
         Spacer(Modifier.width(1.dp))
@@ -217,7 +217,7 @@ fun SettingsPage(settings: Settings) {
             width = 600.dp,
         ) { CreditsContent() }
         "changes" -> ContentDialog(
-            title = "What's new in Larksong",
+            title = "What's new in DawnHawk",
             onDismiss = { aboutDialog = null },
             primary = "Credits",
             onPrimary = { aboutDialog = "credits" },

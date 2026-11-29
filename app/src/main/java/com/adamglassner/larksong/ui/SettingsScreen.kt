@@ -159,7 +159,7 @@ fun SettingsScreen(settings: Settings, hasLocation: Boolean, onRequestLocation: 
                         Icon(DbIcons.Chevron, null, tint = p.muted, modifier = Modifier.size(18.dp))
                     }
                     Divider()
-                    SettingRow("What's new", "Changes in each version of Larksong", onClick = { aboutPage = "changes" }) {
+                    SettingRow("What's new", "Changes in each version of DawnHawk", onClick = { aboutPage = "changes" }) {
                         Icon(DbIcons.Chevron, null, tint = p.muted, modifier = Modifier.size(18.dp))
                     }
                 }
@@ -167,7 +167,7 @@ fun SettingsScreen(settings: Settings, hasLocation: Boolean, onRequestLocation: 
         }
 
         DText(
-            "Larksong $APP_VERSION · by Adam Glassner · Weather by Open-Meteo · Radio by radio-browser.info",
+            "DawnHawk $APP_VERSION · by Adam Glassner · Weather by Open-Meteo · Radio by radio-browser.info",
             12.sp, p.muted, modifier = Modifier.fillMaxWidth().padding(top = 24.dp), align = TextAlign.Center,
         )
     }

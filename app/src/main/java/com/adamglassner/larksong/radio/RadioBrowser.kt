@@ -17,7 +17,7 @@ data class Country(val code: String, val name: String, val stations: Int)
  * its DNS list, send an identifying User-Agent, and report station clicks.
  */
 object RadioBrowser {
-    private const val AGENT = "Larksong/0.2 (github.com/adamglassner/larksong)"
+    private const val AGENT = "DawnHawk/0.2 (github.com/adamglassner/dawnhawk)"
     private val FALLBACK = listOf("de1.api.radio-browser.info", "de2.api.radio-browser.info", "fi1.api.radio-browser.info", "nl1.api.radio-browser.info")
 
     /** Set on platforms that can only play some formats (Windows plays MP3 streams). */

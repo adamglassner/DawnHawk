@@ -32,12 +32,12 @@ fun CreditsScreen(onBack: () -> Unit) {
         Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             DbCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    DText("Larksong", 26.sp, p.text, FontWeight.Bold, family = db.f.display, modifier = Modifier.fillMaxWidth(), align = TextAlign.Center)
+                    DText("DawnHawk", 26.sp, p.text, FontWeight.Bold, family = db.f.display, modifier = Modifier.fillMaxWidth(), align = TextAlign.Center)
                     DText("Version $APP_VERSION", 14.sp, p.muted, modifier = Modifier.fillMaxWidth(), align = TextAlign.Center)
                     DText("Created by Adam Glassner · The Glassnerds", 15.sp, p.text, FontWeight.SemiBold, modifier = Modifier.fillMaxWidth().padding(top = 6.dp), align = TextAlign.Center)
                 }
             }
-            larksongCredits(ANDROID_LIBS).forEach { g ->
+            dawnhawkCredits(ANDROID_LIBS).forEach { g ->
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     SectionLabel(g.title)
                     DbCard(Modifier.fillMaxWidth()) {
@@ -52,7 +52,7 @@ fun CreditsScreen(onBack: () -> Unit) {
                     }
                 }
             }
-            DText("Thank you for using Larksong.", 13.sp, p.muted, modifier = Modifier.fillMaxWidth(), align = TextAlign.Center)
+            DText("Thank you for using DawnHawk.", 13.sp, p.muted, modifier = Modifier.fillMaxWidth(), align = TextAlign.Center)
         }
     }
 }

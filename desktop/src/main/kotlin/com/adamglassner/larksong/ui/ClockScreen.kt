@@ -465,7 +465,7 @@ private fun RadioClock(
             }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            DText("LARKSONG", 12.sp, p.muted, FontWeight.Bold, italic = true, letterSpacing = 1.2.sp, modifier = Modifier.weight(1f))
+            DText("DAWNHAWK", 12.sp, p.muted, FontWeight.Bold, italic = true, letterSpacing = 1.2.sp, modifier = Modifier.weight(1f))
             DText(if (nextText != null) "WAKE $nextText" else "WAKE OFF", 12.sp, p.muted, FontWeight.Bold, italic = true, letterSpacing = 1.2.sp)
             Spacer(Modifier.width(6.dp))
             Box(Modifier.size(8.dp).clip(RoundedCornerShape(4.dp)).background(if (nextText != null) p.led else p.ledOff))

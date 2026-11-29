@@ -12,7 +12,7 @@ import java.time.ZonedDateTime
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * On Windows there is no system alarm service, so Larksong checks the clock itself
+ * On Windows there is no system alarm service, so DawnHawk checks the clock itself
  * while it's running (open or in the tray).
  */
 object Scheduler {

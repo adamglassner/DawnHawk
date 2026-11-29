@@ -233,7 +233,7 @@ fun SoundPicker(title: String, name: String, allowRadio: Boolean = false, onPick
                 DText("Choose", 14.sp, p.link, FontWeight.Bold)
             }
             DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = p.surface) {
-                DropdownMenuItem(text = { DText("Larksong alarm (default)", 15.sp) }, onClick = {
+                DropdownMenuItem(text = { DText("DawnHawk alarm (default)", 15.sp) }, onClick = {
                     open = false; onPicked(null, "Default alarm")
                 })
                 if (allowRadio) {
@@ -247,7 +247,7 @@ fun SoundPicker(title: String, name: String, allowRadio: Boolean = false, onPick
                     val f = Platform.pickAudioFile()
                     if (f != null) {
                         if (Audio.canPlay(f)) onPicked(f.absolutePath, f.nameWithoutExtension)
-                        else Notices.show("Larksong can play MP3, WAV and AIFF files")
+                        else Notices.show("DawnHawk can play MP3, WAV and AIFF files")
                     }
                 })
             }

@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONArray
 import org.json.JSONObject
 
-enum class ClockStyle { LARKSONG, DAWN, DUSK, STOCK, MODERN, COLORS, RETRO, RADIO, TERMINAL, CLASSIC }
+enum class ClockStyle { DAWNHAWK, DAWN, DUSK, STOCK, MODERN, COLORS, RETRO, RADIO, TERMINAL, CLASSIC }
 enum class ThemeMode { DARK, LIGHT, SYSTEM }
 
 /** Days use java.time.DayOfWeek numbering: 1 = Monday … 7 = Sunday. */
@@ -58,7 +58,7 @@ data class Bedtime(
 )
 
 data class Settings(
-    val style: ClockStyle = ClockStyle.LARKSONG,
+    val style: ClockStyle = ClockStyle.DAWNHAWK,
     val mode: ThemeMode = ThemeMode.SYSTEM,
     val use24h: Boolean = false,
     val showSeconds: Boolean = true,
@@ -113,7 +113,7 @@ object Store {
     @Synchronized
     fun init(dir: File) {
         if (loaded) return
-        prefs = SharedPreferences(File(dir, "larksong.json"))
+        prefs = SharedPreferences(File(dir, "dawnhawk.json"))
         _alarms.value = runCatching { parseAlarms(prefs.getString("alarms", null)) }.getOrDefault(emptyList())
         _settings.value = runCatching { parseSettings(prefs.getString("settings", null)) }.getOrDefault(Settings())
         _timer.value = runCatching { parseTimer(prefs.getString("timer", null)) }.getOrDefault(TimerState())
@@ -162,11 +162,11 @@ object Store {
     }
 
     // ---------- backup & restore ----------
-    // A .json file shared with Larksong Classic, so alarms can move between devices.
+    // A .json file shared with DawnHawk Classic, so alarms can move between devices.
 
     /** Everything worth keeping: alarms, bedtime and world clocks. */
     fun exportBackup(appName: String): String = JSONObject().apply {
-        put("format", "larksong-backup")
+        put("format", "dawnhawk-backup")
         put("version", 1)
         put("app", appName)
         put("alarms", JSONArray(alarmsJson(_alarms.value)))
@@ -174,7 +174,7 @@ object Store {
         put("worldZones", JSONArray().apply { _settings.value.worldZones.forEach { put(it) } })
     }.toString(2)
 
-    /** Counts the alarms in a backup, or returns -1 if the text isn't a Larksong backup. */
+    /** Counts the alarms in a backup, or returns -1 if the text isn't a DawnHawk backup. */
     fun backupAlarmCount(text: String): Int = runCatching {
         JSONObject(text).getJSONArray("alarms").length()
     }.getOrDefault(-1)
@@ -317,7 +317,7 @@ object Store {
         val zonesA = o.optJSONArray("zones")
         val b = o.optJSONObject("bedtime") ?: JSONObject()
         return Settings(
-            style = runCatching { ClockStyle.valueOf(o.optString("style")) }.getOrDefault(ClockStyle.LARKSONG),
+            style = runCatching { ClockStyle.valueOf(o.optString("style")) }.getOrDefault(ClockStyle.DAWNHAWK),
             mode = runCatching { ThemeMode.valueOf(o.optString("mode")) }.getOrDefault(ThemeMode.SYSTEM),
             use24h = o.optBoolean("use24h", false),
             showSeconds = o.optBoolean("showSeconds", true),

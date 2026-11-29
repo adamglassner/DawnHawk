@@ -153,15 +153,15 @@ fun SettingsScreen(settings: Settings, hasLocation: Boolean, onRequestLocation: 
                     }
                     Divider()
                     SettingRow(
-                        "Alarms ring while Larksong is running",
-                        "Closing the window keeps Larksong in the tray. Quit from the tray icon. Alarms can't wake a sleeping PC.",
+                        "Alarms ring while DawnHawk is running",
+                        "Closing the window keeps DawnHawk in the tray. Quit from the tray icon. Alarms can't wake a sleeping PC.",
                     )
                 }
             }
         }
 
         DText(
-            "Larksong 1.1 for Windows · Weather by Open-Meteo · Radio by radio-browser.info",
+            "DawnHawk 1.1 for Windows · Weather by Open-Meteo · Radio by radio-browser.info",
             12.sp, p.muted, modifier = Modifier.fillMaxWidth().padding(top = 24.dp), align = TextAlign.Center,
         )
     }

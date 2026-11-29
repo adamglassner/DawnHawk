@@ -200,7 +200,7 @@ private fun NavPane(ui: AppUi, style: ClockStyle) {
                 Spacer(Modifier.width(8.dp))
                 androidx.compose.foundation.Image(painterResource("icon.png"), null, Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                DText("Larksong", 13.sp, p.text, maxLines = 1)
+                DText("DawnHawk", 13.sp, p.text, maxLines = 1)
             }
         }
         ui.mainPages(style).forEach { page -> NavItem(page, ui) }
@@ -260,7 +260,7 @@ fun RingToast(r: AlarmService.Ringing, use24: Boolean) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             androidx.compose.foundation.Image(painterResource("icon.png"), null, Modifier.size(16.dp))
             Spacer(Modifier.width(8.dp))
-            DText("Larksong", 12.sp, p.muted, modifier = Modifier.weight(1f))
+            DText("DawnHawk", 12.sp, p.muted, modifier = Modifier.weight(1f))
             FIconButton(DbIcons.Close, if (isTimer) "Stop" else "Dismiss", size = 28.dp) { AlarmService.stop() }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {

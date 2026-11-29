@@ -20,7 +20,7 @@ object Audio {
 
     /**
      * Loads a sound file (WAV, AIFF, AU or MP3). When [path] is null or unreadable, plays
-     * Larksong's own alarm sound, and if even that can't load, a simple built-in beep.
+     * DawnHawk's own alarm sound, and if even that can't load, a simple built-in beep.
      */
     fun load(path: String?): Pcm {
         if (path != null) {
@@ -30,16 +30,16 @@ object Audio {
                 if (pcm != null && pcm.samples.isNotEmpty()) return pcm
             }
         }
-        return larksongAlarm() ?: defaultTone()
+        return dawnhawkAlarm() ?: defaultTone()
     }
 
     @Volatile private var bundled: Pcm? = null
 
     /** The default alarm sound, packaged with the app. */
-    fun larksongAlarm(): Pcm? {
+    fun dawnhawkAlarm(): Pcm? {
         bundled?.let { return it }
         val pcm = runCatching {
-            val res = Audio::class.java.getResourceAsStream("/sounds/larksong-alarm.wav") ?: return null
+            val res = Audio::class.java.getResourceAsStream("/sounds/dawnhawk-alarm.wav") ?: return null
             AudioSystem.getAudioInputStream(java.io.BufferedInputStream(res)).use { decodeStream(it) }
         }.getOrNull()?.takeIf { it.samples.isNotEmpty() }
         bundled = pcm
@@ -144,7 +144,7 @@ class LoopPlayer(private val pcm: Pcm, private val volume: () -> Float) {
         } catch (_: Exception) {
             // No audio device: the ring window still shows.
         }
-    }, "larksong-sound")
+    }, "dawnhawk-sound")
 
     fun start() { thread.isDaemon = true; thread.start() }
 

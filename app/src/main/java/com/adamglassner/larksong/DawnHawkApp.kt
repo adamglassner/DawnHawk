@@ -7,7 +7,7 @@ import com.adamglassner.larksong.data.Store
 import com.adamglassner.larksong.radio.AndroidRadioEngine
 import com.adamglassner.larksong.radio.Radio
 
-class LarksongApp : Application() {
+class DawnHawkApp : Application() {
     override fun onCreate() {
         super.onCreate()
         Store.init(this)

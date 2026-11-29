@@ -44,13 +44,13 @@ data class Palette(
     val panelText: Color = Color(0xFFE9DCC4),
     val panelMuted: Color = Color(0xFF8E8378),
     val stripe: Color = Color(0xFFC2562B),
-    /** A sky gradient behind the whole app (Larksong, Dawn and Dusk styles), top to bottom. */
+    /** A sky gradient behind the whole app (DawnHawk, Dawn and Dusk styles), top to bottom. */
     val sky: List<Color>? = null,
 )
 
-// The Larksong styles' skies.
-val LARKSONG_SKY = listOf(Color(0xFF1E1A4A), Color(0xFF3A2462), Color(0xFF6E3468))
-val LARKSONG_SKY_LIGHT = listOf(Color(0xFFFFF4DE), Color(0xFFFFE2C4), Color(0xFFFFCDB0))
+// The DawnHawk styles' skies.
+val DAWNHAWK_SKY = listOf(Color(0xFF1E1A4A), Color(0xFF3A2462), Color(0xFF6E3468))
+val DAWNHAWK_SKY_LIGHT = listOf(Color(0xFFFFF4DE), Color(0xFFFFE2C4), Color(0xFFFFCDB0))
 val DAWN_SKY_LIGHT = listOf(Color(0xFFD9CFF2), Color(0xFFF6CFD6), Color(0xFFFFE4C8))
 val DAWN_SKY_DARK = listOf(Color(0xFF0F1A3A), Color(0xFF2A2E5E), Color(0xFF7A4A6E))
 val DUSK_SKY_DARK = listOf(Color(0xFF0B1430), Color(0xFF3A2455), Color(0xFFB5543A))
@@ -167,15 +167,15 @@ fun buildTheme(style: ClockStyle, dark: Boolean): Db {
             c(0xFF0A7A1F), c(0xFFFFFFFF), c(0xFFCDEBD2), c(0xFF06651A), c(0xFF4C7A00), c(0xFFFFFFFF),
             c(0xFFF4FBF4), c(0xFFD3EDD3), listOf(c(0xFFF4FBF4)), c(0xFF0A3A12),
         )
-        // "Classic Larksong": Windows 95/98 gray, bevels and navy title bars.
-        ClockStyle.LARKSONG -> if (dark) Palette(
+        // "Classic DawnHawk": Windows 95/98 gray, bevels and navy title bars.
+        ClockStyle.DAWNHAWK -> if (dark) Palette(
             true, c(0xFF1E1A4A), c(0xFF2A2360), c(0xFF372D72), c(0x804A3C82), c(0xFFFFF4DE), c(0xFFCBBDDB),
             c(0xFFFFC857), c(0xFF1B1640), c(0xFF4A3470), c(0xFFFFC857), c(0xFFFF7A59), c(0xFF1B1640),
-            c(0xFF2A2360), c(0xFF3A2D72), listOf(c(0xFF2A2360)), c(0xFFFFF4DE), sky = LARKSONG_SKY,
+            c(0xFF2A2360), c(0xFF3A2D72), listOf(c(0xFF2A2360)), c(0xFFFFF4DE), sky = DAWNHAWK_SKY,
         ) else Palette(
             false, c(0xFFFFF4DE), c(0xFFFFFFFF), c(0xFFFFF0E0), c(0xFFF0D9C2), c(0xFF1B1640), c(0xFF6B5A7A),
             c(0xFF4A2A6A), c(0xFFFFF4DE), c(0xFFF3E1F0), c(0xFFB8482A), c(0xFFFF7A59), c(0xFFFFFFFF),
-            c(0xFFEDE4F7), c(0xFFDCCDEF), listOf(c(0xFFFFFFFF)), c(0xFF1B1640), sky = LARKSONG_SKY_LIGHT,
+            c(0xFFEDE4F7), c(0xFFDCCDEF), listOf(c(0xFFFFFFFF)), c(0xFF1B1640), sky = DAWNHAWK_SKY_LIGHT,
         )
         ClockStyle.DAWN -> if (dark) Palette(
             true, c(0xFF0F1A3A), c(0xFF1E2A55), c(0xFF2A3768), c(0x80455A8A), c(0xFFF6E9EE), c(0xFFBEB4CF),
@@ -223,7 +223,7 @@ fun buildTheme(style: ClockStyle, dark: Boolean): Db {
         ClockStyle.TERMINAL -> Fonts(Vt323, JetMono, FontWeight.Bold, false)
         ClockStyle.CLASSIC -> Fonts(Pixel, Pixel, FontWeight.Bold, false)
         ClockStyle.MODERN -> Fonts(OutfitThin, Outfit, FontWeight.SemiBold, false)
-        ClockStyle.LARKSONG -> Fonts(Outfit, Outfit, FontWeight.SemiBold, false)
+        ClockStyle.DAWNHAWK -> Fonts(Outfit, Outfit, FontWeight.SemiBold, false)
         ClockStyle.DAWN -> Fonts(OutfitThin, Figtree, FontWeight.SemiBold, false)
         ClockStyle.DUSK -> Fonts(OutfitThin, Outfit, FontWeight.SemiBold, false)
     }
@@ -235,7 +235,7 @@ fun buildTheme(style: ClockStyle, dark: Boolean): Db {
         ClockStyle.TERMINAL -> 0.dp
         ClockStyle.CLASSIC -> 0.dp
         ClockStyle.MODERN -> 24.dp
-        ClockStyle.LARKSONG -> 26.dp
+        ClockStyle.DAWNHAWK -> 26.dp
         ClockStyle.DAWN -> 24.dp
         ClockStyle.DUSK -> 20.dp
     }
@@ -243,7 +243,7 @@ fun buildTheme(style: ClockStyle, dark: Boolean): Db {
 }
 
 @Composable
-fun LarksongTheme(style: ClockStyle, mode: ThemeMode, content: @Composable () -> Unit) {
+fun DawnHawkTheme(style: ClockStyle, mode: ThemeMode, content: @Composable () -> Unit) {
     val dark = when (mode) {
         ThemeMode.DARK -> true
         ThemeMode.LIGHT -> false
@@ -275,7 +275,7 @@ fun skyBackground(p: Palette): androidx.compose.ui.Modifier =
     else androidx.compose.ui.Modifier.background(p.bg)
 
 /** Styles with a soft glow behind the big clock. */
-val GLOW_STYLES = setOf(ClockStyle.MODERN, ClockStyle.LARKSONG, ClockStyle.DAWN, ClockStyle.DUSK)
+val GLOW_STYLES = setOf(ClockStyle.MODERN, ClockStyle.DAWNHAWK, ClockStyle.DAWN, ClockStyle.DUSK)
 
-/** The glow's color: violet for Modern, the warm sunrise color for the Larksong styles. */
+/** The glow's color: violet for Modern, the warm sunrise color for the DawnHawk styles. */
 fun glowColor(db: Db): Color = if (db.style == ClockStyle.MODERN) db.p.accent else db.p.warm

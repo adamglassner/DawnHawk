@@ -15,7 +15,7 @@ class DesktopSleepOutput : SleepOutput {
         if (worker?.isAlive == true && running == generation) return // already playing; SleepSounds swaps the sound in place
         val my = ++generation
         running = my
-        worker = thread(isDaemon = true, name = "larksong-sleep") {
+        worker = thread(isDaemon = true, name = "dawnhawk-sleep") {
             try {
                 val rate = 44100f
                 val format = AudioFormat(rate, 16, 2, true, false)

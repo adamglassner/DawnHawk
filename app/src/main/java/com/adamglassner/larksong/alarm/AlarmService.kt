@@ -20,7 +20,7 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
-import com.adamglassner.larksong.LarksongApp
+import com.adamglassner.larksong.DawnHawkApp
 import com.adamglassner.larksong.R
 import com.adamglassner.larksong.data.Store
 import com.adamglassner.larksong.ui.formatTime
@@ -156,7 +156,7 @@ class AlarmService : Service() {
         ServiceCompat.startForeground(this, NOTIF_ID, n, type)
 
         val pm = getSystemService(PowerManager::class.java)
-        wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "larksong:ring").apply { acquire(AUTO_STOP_MS + 5_000) }
+        wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "dawnhawk:ring").apply { acquire(AUTO_STOP_MS + 5_000) }
 
         takeFocus()
         currentVolume = if (gradual) 0.02f else 1f
@@ -242,8 +242,8 @@ class AlarmService : Service() {
             .build()
         val candidates = listOfNotNull(
             uriString?.let { Uri.parse(it) },
-            // Larksong's own alarm sound: the default, and the fallback if a chosen sound is gone.
-            Uri.parse("android.resource://$packageName/${R.raw.larksong_alarm}"),
+            // DawnHawk's own alarm sound: the default, and the fallback if a chosen sound is gone.
+            Uri.parse("android.resource://$packageName/${R.raw.dawnhawk_alarm}"),
             RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
             RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE),
         )
@@ -281,7 +281,7 @@ class AlarmService : Service() {
         val stop = PendingIntent.getService(this, 11, Intent(this, AlarmService::class.java).setAction(ACTION_STOP), flags)
         val snooze = PendingIntent.getService(this, 12, Intent(this, AlarmService::class.java).setAction(ACTION_SNOOZE), flags)
         val now = LocalTime.now()
-        val b = NotificationCompat.Builder(this, LarksongApp.CHANNEL_ALARM)
+        val b = NotificationCompat.Builder(this, DawnHawkApp.CHANNEL_ALARM)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(r.title)
             .setContentText(formatTime(now.hour, now.minute, Store.settings.value.use24h))

@@ -37,7 +37,7 @@ object Weather {
         val conn = URL(url).openConnection() as HttpURLConnection
         conn.connectTimeout = 10_000
         conn.readTimeout = 10_000
-        conn.setRequestProperty("User-Agent", "Larksong-Android")
+        conn.setRequestProperty("User-Agent", "DawnHawk-Android")
         try {
             return conn.inputStream.bufferedReader().use { it.readText() }
         } finally {
