@@ -30,7 +30,7 @@ class AlarmReceiver : BroadcastReceiver() {
                     Scheduler.schedule(context, a)
                 }
             }
-            Scheduler.KIND_SNOOZE -> if (Store.alarm(id) == null) return
+            Scheduler.KIND_SNOOZE, Scheduler.KIND_CHECK -> if (Store.alarm(id) == null) return
             Scheduler.KIND_TIMER -> {
                 val t = Store.timer.value
                 Store.setTimer(t.copy(endAt = 0L, remainingMs = t.totalMs))
@@ -106,7 +106,7 @@ object Upcoming {
             .setContentTitle("Upcoming alarm")
             .setContentText("$day ${formatTime(time.hour, time.minute, use24)}" + if (a.label.isNotBlank()) " · ${a.label}" else "")
             .setContentIntent(open)
-            .addAction(0, "Dismiss now", dismiss)
+            .apply { if (!Scheduler.isLocked(a)) addAction(0, "Dismiss now", dismiss) }
             .setShowWhen(false)
             .setOnlyAlertOnce(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)

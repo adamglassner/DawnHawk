@@ -18,6 +18,7 @@ object Scheduler {
     const val KIND_SNOOZE = "snooze"
     const val KIND_TIMER = "timer"
     const val KIND_PREVIEW = "preview"
+    const val KIND_CHECK = "check"
     const val EXTRA_KIND = "kind"
     const val EXTRA_ID = "alarmId"
 
@@ -25,6 +26,7 @@ object Scheduler {
     private const val BEDTIME_REQ = 900_002
     private const val SNOOZE_BASE = 500_000
     private const val UPCOMING_BASE = 600_000
+    private const val CHECK_BASE = 520_000
 
     private fun am(ctx: Context) = ctx.getSystemService(AlarmManager::class.java)
 
@@ -105,6 +107,19 @@ object Scheduler {
         am(ctx).cancel(upcomingIntent(ctx, id))
         Upcoming.hide(ctx, id)
         cancelSnooze(ctx, id)
+        cancelCheck(ctx, id)
+    }
+
+    /** True while a locked alarm can't be turned off, edited, deleted or dismissed early. */
+    fun isLocked(a: Alarm): Boolean = WakeRules.isLocked(a, nextTrigger(a))
+
+    /** Books the "Still up?" check after an alarm is dismissed. */
+    fun scheduleCheck(ctx: Context, id: Int, at: Long) {
+        setClock(ctx, at, ringIntent(ctx, KIND_CHECK, id, CHECK_BASE + id))
+    }
+
+    fun cancelCheck(ctx: Context, id: Int) {
+        am(ctx).cancel(ringIntent(ctx, KIND_CHECK, id, CHECK_BASE + id))
     }
 
     private fun upcomingIntent(ctx: Context, id: Int): PendingIntent =
@@ -120,6 +135,10 @@ object Scheduler {
      * Returns the updated alarm.
      */
     fun dismissNext(ctx: Context, a: Alarm): Alarm {
+        if (isLocked(a)) return a
+        val at = nextTrigger(a)
+        // Up before a streak alarm (within the couple of hours before it) counts as on time.
+        if (a.streak && at - System.currentTimeMillis() <= UPCOMING_MS) Store.recordWake(WakeRules.epochDay(at), true)
         val updated = if (a.days.isEmpty()) a.copy(enabled = false, skipUntil = 0L) else a.copy(skipUntil = nextTrigger(a))
         Store.upsertAlarm(updated)
         schedule(ctx, updated)

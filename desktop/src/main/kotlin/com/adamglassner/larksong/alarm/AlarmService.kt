@@ -25,11 +25,33 @@ object AlarmService {
         val snoozeMinutes: Int,
         val gradual: Boolean,
         val startedAt: Long = System.currentTimeMillis(),
+        /** A BoosterKind name: what has to be done before Dismiss works. */
+        val booster: String = "OFF",
+        val boosterLevel: Int = 1,
+        val boosterRounds: Int = 1,
+        val snoozesLeft: Int = Int.MAX_VALUE,
+    ) {
+        val needsBooster get() = BoosterKind.of(booster) != BoosterKind.OFF
+        val isCheck get() = kind == Scheduler.KIND_CHECK
+    }
+
+    data class Preview(
+        val soundPath: String?, val soundName: String, val gradual: Boolean, val rampSeconds: Int, val label: String,
+        val booster: String = "OFF", val boosterLevel: Int = 1, val boosterRounds: Int = 1,
     )
 
-    data class Preview(val soundPath: String?, val soundName: String, val gradual: Boolean, val rampSeconds: Int, val label: String)
-
     private const val AUTO_STOP_MS = 10 * 60_000L
+    /** Solving a Brain Booster gets longer before the alarm gives up. */
+    private const val AUTO_STOP_BOOSTER_MS = 30 * 60_000L
+    /** While you work on a booster the alarm goes quiet, then comes back if you stop. */
+    private const val QUIET_MS = 20_000L
+    @Volatile private var quietUntil = 0L
+
+    /** Called on every click or key while solving a booster. */
+    fun quiet() { quietUntil = System.currentTimeMillis() + QUIET_MS }
+
+    /** True while the ring window shows a Brain Booster (it grows to fit). */
+    val solving = MutableStateFlow(false)
 
     private val _ringing = MutableStateFlow<Ringing?>(null)
     val ringing: StateFlow<Ringing?> = _ringing.asStateFlow()
@@ -54,6 +76,9 @@ object AlarmService {
         val gradual: Boolean
         val rampSec: Int
         val canSnooze: Boolean
+        var booster = "OFF"
+        var level = 1
+        var rounds = 1
         when {
             kind == Scheduler.KIND_TIMER -> {
                 title = "Time's up"; sound = settings.timerSoundUri; soundName = settings.timerSoundName
@@ -62,19 +87,45 @@ object AlarmService {
             preview != null -> {
                 title = preview.label.ifBlank { "Alarm preview" }; sound = preview.soundPath; soundName = preview.soundName
                 gradual = preview.gradual; rampSec = preview.rampSeconds; canSnooze = false
+                booster = preview.booster; level = preview.boosterLevel; rounds = preview.boosterRounds
+            }
+            kind == Scheduler.KIND_CHECK -> {
+                // "Still up?": a softer ring that only needs a click.
+                title = "Still up?"; sound = alarm?.soundUri; soundName = alarm?.soundName ?: "Default alarm"
+                gradual = false; rampSec = 0; canSnooze = false
             }
             else -> {
                 title = alarm?.label?.ifBlank { null } ?: "Alarm"; sound = alarm?.soundUri; soundName = alarm?.soundName ?: "Default alarm"
-                gradual = alarm?.gradual ?: false; rampSec = alarm?.rampSeconds ?: 60; canSnooze = alarm != null
+                gradual = alarm?.gradual ?: false; rampSec = alarm?.rampSeconds ?: 60
+                canSnooze = alarm != null && WakeRules.canSnooze(alarm)
+                if (alarm != null) {
+                    booster = alarm.booster; level = alarm.boosterLevel; rounds = alarm.boosterRounds
+                    // A fresh ring (not a snooze) starts the clock for the wake streak.
+                    if (kind == Scheduler.KIND_ALARM) Store.upsertAlarm(alarm.copy(snoozesUsed = 0, ringStartedAt = System.currentTimeMillis()))
+                }
             }
         }
-        volume = if (gradual) 0.03f else 1f
-        _ringing.value = Ringing(kind, id, title, soundName, if (gradual) 0f else 1f, canSnooze, alarm?.snoozeMinutes ?: 10, gradual)
+        val baseVolume = if (kind == Scheduler.KIND_CHECK) 0.35f else 1f
+        volume = if (gradual) 0.03f else baseVolume
+        quietUntil = 0L
+        solving.value = false
+        val fresh = Store.alarm(id)
+        val ring = Ringing(
+            kind, id, title, soundName, if (gradual) 0f else 1f, canSnooze, alarm?.snoozeMinutes ?: 10, gradual,
+            booster = booster, boosterLevel = level, boosterRounds = rounds,
+            snoozesLeft = fresh?.let { WakeRules.snoozesLeft(it) } ?: Int.MAX_VALUE,
+        )
+        _ringing.value = ring
+        val stopAfter = when {
+            ring.isCheck -> WakeRules.STILL_UP_ANSWER_MS
+            ring.needsBooster -> AUTO_STOP_BOOSTER_MS
+            else -> AUTO_STOP_MS
+        }
 
         val radioUrl = RadioAlarm.url(sound)
         job = scope.launch {
             fun startTone(path: String?) {
-                val p = LoopPlayer(Audio.load(path)) { volume }
+                val p = LoopPlayer(Audio.load(path)) { heard() }
                 synchronized(this@AlarmService) {
                     if (!isActive) return
                     player = p
@@ -108,24 +159,70 @@ object AlarmService {
                         stopRadio()
                         startTone(null)
                     } else {
-                        com.adamglassner.larksong.radio.Radio.setVolume(volume)
+                        com.adamglassner.larksong.radio.Radio.setVolume(heard())
                     }
                 }
-                if (elapsed > AUTO_STOP_MS) { stop(); break }
+                if (elapsed > stopAfter) { timedOut(ring); break }
                 delay(200)
             }
         }
     }
 
+    /** The volume you actually hear: low while you work on a booster. */
+    private fun heard(): Float = if (System.currentTimeMillis() < quietUntil) minOf(volume, 0.12f) else volume
+
     fun snooze() {
         val r = _ringing.value
-        if (r != null && r.canSnooze) Store.alarm(r.id)?.let { Scheduler.snooze(it) }
+        if (r != null && r.canSnooze) Store.alarm(r.id)?.let { a ->
+            if (WakeRules.canSnooze(a)) {
+                Store.upsertAlarm(a.copy(snoozesUsed = a.snoozesUsed + 1))
+                Scheduler.snooze(a)
+            }
+        }
+        stop()
+    }
+
+    /** Dismiss (after any Brain Booster): scores the wake streak and books the "Still up?" check. */
+    fun dismiss() {
+        val r = _ringing.value
+        if (r != null && (r.kind == Scheduler.KIND_ALARM || r.kind == Scheduler.KIND_SNOOZE)) {
+            Store.alarm(r.id)?.let { a ->
+                val now = System.currentTimeMillis()
+                if (a.streak) {
+                    val start = a.ringStartedAt.takeIf { it > 0 } ?: now
+                    Store.recordWake(WakeRules.epochDay(start), now - start <= WakeRules.ON_TIME_MS)
+                }
+                Store.upsertAlarm(a.copy(snoozesUsed = 0))
+                if (a.stillUp) Scheduler.scheduleCheck(a.id, now + WakeRules.STILL_UP_DELAY_MS)
+            }
+        }
+        stop()
+    }
+
+    /** Nobody answered: a missed morning for the streak, and a missed "Still up?" rings the alarm again. */
+    private fun timedOut(r: Ringing) {
+        val a = Store.alarm(r.id)
+        if (a != null) {
+            val day = WakeRules.epochDay(a.ringStartedAt.takeIf { it > 0 } ?: System.currentTimeMillis())
+            when (r.kind) {
+                Scheduler.KIND_ALARM, Scheduler.KIND_SNOOZE -> {
+                    if (a.streak) Store.recordWake(day, false)
+                    Store.upsertAlarm(a.copy(snoozesUsed = 0))
+                }
+                Scheduler.KIND_CHECK -> {
+                    if (a.streak) Store.recordWake(day, false, overwrite = true)
+                    scope.launch { ring(Scheduler.KIND_SNOOZE, a.id) }
+                    return
+                }
+            }
+        }
         stop()
     }
 
     @Synchronized
     fun stop() {
         stopPlayback()
+        solving.value = false
         _ringing.value = null
     }
 

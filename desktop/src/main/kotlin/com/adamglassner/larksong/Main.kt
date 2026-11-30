@@ -152,7 +152,7 @@ fun main(args: Array<String>) {
                 Item("New alarm", onClick = { visible = true; ui.page = Page.ALARMS; ui.alarmDialog = AlarmEdit(null) })
                 // Reading alarmsNow and trayTick keeps this item up to date.
                 Scheduler.soonest()?.let { (a, at) ->
-                    if (alarmsNow.isNotEmpty() && at - trayTick < 24 * 60 * 60 * 1000L) {
+                    if (alarmsNow.isNotEmpty() && at - trayTick < 24 * 60 * 60 * 1000L && !Scheduler.isLocked(a)) {
                         Item("Dismiss next alarm (${com.adamglassner.larksong.ui.ringText(at, settings.use24h)})", onClick = {
                             com.adamglassner.larksong.ui.dismissNextAndTell(a, settings.use24h)
                             notify("Alarm dismissed", "DawnHawk won't ring at ${com.adamglassner.larksong.ui.ringText(at, settings.use24h)}.")
@@ -201,14 +201,29 @@ fun main(args: Array<String>) {
         if (r != null) {
             // A toast-like window in the bottom-right corner, above the taskbar.
             val bounds = remember { GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds }
-            val w = 380
-            val h = if (r.gradual) 250 else 226
+            val solving by AlarmService.solving.collectAsState()
+            // A Brain Booster needs more room, so the window grows while you solve it.
+            val w = if (solving) 420 else 380
+            val h = if (solving) minOf(600, bounds.height - 32) else if (r.gradual) 250 else 226
             val ringState = rememberWindowState(
                 size = DpSize(w.dp, h.dp),
                 position = WindowPosition((bounds.x + bounds.width - w - 16).dp, (bounds.y + bounds.height - h - 16).dp),
             )
+            LaunchedEffect(w, h) {
+                ringState.size = DpSize(w.dp, h.dp)
+                ringState.position = WindowPosition((bounds.x + bounds.width - w - 16).dp, (bounds.y + bounds.height - h - 16).dp)
+            }
             Window(
-                onCloseRequest = { AlarmService.stop() },
+                // Closing a ring that needs a Brain Booster opens the booster instead.
+                onCloseRequest = {
+                    if (r.needsBooster) {
+                        AlarmService.solving.value = true
+                    } else if (r.kind == Scheduler.KIND_ALARM || r.kind == Scheduler.KIND_SNOOZE) {
+                        AlarmService.dismiss()
+                    } else {
+                        AlarmService.stop()
+                    }
+                },
                 state = ringState,
                 title = r.title,
                 icon = icon,

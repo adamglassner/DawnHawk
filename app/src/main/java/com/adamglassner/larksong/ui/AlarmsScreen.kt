@@ -50,6 +50,10 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
 import com.adamglassner.larksong.alarm.AlarmService
+import com.adamglassner.larksong.alarm.BOOSTER_LEVELS
+import com.adamglassner.larksong.alarm.BoosterKind
+import com.adamglassner.larksong.alarm.WakeRules
+import com.adamglassner.larksong.data.streakStats
 import com.adamglassner.larksong.alarm.Scheduler
 import com.adamglassner.larksong.data.Alarm
 import com.adamglassner.larksong.data.ClockStyle
@@ -140,6 +144,13 @@ fun AlarmsScreen(
                 }
             }
 
+            val log by Store.wakeLog.collectAsState()
+            if (alarms.any { it.streak } || log.isNotEmpty()) {
+                DbCard(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 12.dp)) {
+                    StreakContent(remember(log, now) { streakStats(log) })
+                }
+            }
+
             Column(Modifier.padding(horizontal = 20.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (alarms.isEmpty()) {
                     DText("No alarms yet. Tap + to add one.", 15.sp, p.muted, modifier = Modifier.padding(8.dp))
@@ -158,7 +169,13 @@ fun AlarmsScreen(
                             ).show()
                         },
                         onUndo = { Scheduler.undoDismiss(ctx, a) },
-                    ) { on -> saveAndSchedule(ctx, a.copy(enabled = on), on) }
+                    ) { on ->
+                        if (!on && Scheduler.isLocked(a)) {
+                            Toast.makeText(ctx, "This alarm is locked until it rings", Toast.LENGTH_SHORT).show()
+                        } else {
+                            saveAndSchedule(ctx, a.copy(enabled = on), on)
+                        }
+                    }
                 }
             }
         }
@@ -227,7 +244,14 @@ private fun AlarmRow(
                     }
                     DText(a.soundName, 13.sp, sub, maxLines = 1)
                 }
-                if (a.enabled) {
+                val extras = WakeRules.extrasText(a)
+                if (extras.isNotEmpty()) DText(extras, 13.sp, if (a.enabled) p.link else sub, maxLines = 2)
+                if (a.enabled && Scheduler.isLocked(a)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Icon(DbIcons.Lock, null, tint = sub, modifier = Modifier.size(14.dp))
+                        DText("Locked until it rings", 13.sp, sub)
+                    }
+                } else if (a.enabled) {
                     val skipping = a.skipUntil > now
                     val next = Scheduler.nextTrigger(a)
                     if (skipping) {
@@ -341,18 +365,32 @@ fun AlarmEditScreen(alarmId: Int?, settings: Settings, onDone: () -> Unit) {
         mutableStateOf(existing ?: Alarm(id = Store.nextAlarmId(), hour = 7, minute = 0, days = setOf(1, 2, 3, 4, 5)))
     }
     var picking by remember { mutableStateOf(false) }
+    val locked = existing != null && Scheduler.isLocked(existing)
     BackHandler(onBack = onDone)
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             LinkButton("Cancel", color = p.muted, onClick = onDone)
             DText(if (existing == null) "New alarm" else "Edit alarm", 17.sp, weight = FontWeight.Bold, modifier = Modifier.weight(1f), align = androidx.compose.ui.text.style.TextAlign.Center)
-            LinkButton("Save") {
-                saveAndSchedule(ctx, a.copy(enabled = true), true)
-                onDone()
+            if (locked) {
+                Icon(DbIcons.Lock, "Locked", tint = p.muted, modifier = Modifier.padding(horizontal = 14.dp).size(20.dp))
+            } else {
+                LinkButton("Save") {
+                    saveAndSchedule(ctx, a.copy(enabled = true), true)
+                    onDone()
+                }
             }
         }
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
+            if (locked) {
+                DbCard(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 4.dp), color = p.accentSoft) {
+                    DText(
+                        "This alarm is locked until it rings at ${ringText(Scheduler.nextTrigger(existing!!), settings.use24h)}. " +
+                            "It can't be changed, turned off or deleted until then.",
+                        14.sp,
+                    )
+                }
+            }
             Row(
                 Modifier.fillMaxWidth().padding(vertical = 14.dp).clickable { picking = true }
                     .semantics { contentDescription = "Alarm time ${formatTime(a.hour, a.minute, settings.use24h)}. Tap to change." },
@@ -411,6 +449,8 @@ fun AlarmEditScreen(alarmId: Int?, settings: Settings, onDone: () -> Unit) {
                 }
             }
 
+            WakeExtrasCard(a) { a = it }
+
             BigButton("Preview alarm", Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 16.dp), primary = false) {
                 val i = Intent(ctx, AlarmService::class.java).apply {
                     action = AlarmService.ACTION_RING
@@ -422,11 +462,14 @@ fun AlarmEditScreen(alarmId: Int?, settings: Settings, onDone: () -> Unit) {
                     putExtra(AlarmService.EXTRA_RAMP, a.rampSeconds)
                     putExtra(AlarmService.EXTRA_VIBRATE, a.vibrate)
                     putExtra(AlarmService.EXTRA_LABEL, a.label)
+                    putExtra(AlarmService.EXTRA_BOOSTER, a.booster)
+                    putExtra(AlarmService.EXTRA_LEVEL, a.boosterLevel)
+                    putExtra(AlarmService.EXTRA_ROUNDS, a.boosterRounds)
                 }
                 ContextCompat.startForegroundService(ctx, i)
             }
 
-            if (existing != null) {
+            if (existing != null && !locked) {
                 Row(
                     Modifier.fillMaxWidth().padding(top = 8.dp).clickable {
                         Scheduler.cancel(ctx, a.id)
@@ -447,6 +490,71 @@ fun AlarmEditScreen(alarmId: Int?, settings: Settings, onDone: () -> Unit) {
     if (picking) {
         TimePickDialog(a.hour, a.minute, settings.use24h, onDismiss = { picking = false }) { h, m ->
             a = a.copy(hour = h, minute = m); picking = false
+        }
+    }
+}
+
+private val SNOOZE_LIMITS = listOf(-1, 3, 2, 1, 0)
+private val LOCK_HOURS = listOf(0, 1, 2, 4, 8)
+
+/** Brain Booster, snooze limit, "Still up?" check, wake streak and lock: all optional, all off by default. */
+@Composable
+private fun WakeExtrasCard(a: Alarm, onChange: (Alarm) -> Unit) {
+    val ctx = LocalContext.current
+    val p = LocalDb.current.p
+    val choices = remember { boosterChoices(ctx) }
+    val kind = BoosterKind.of(a.booster)
+    Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SectionLabel("Wake-up extras")
+    }
+    DbCard(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp), padding = 0.dp) {
+        Column {
+            SettingRow("Brain Booster", if (kind == BoosterKind.OFF) "Off · dismiss straight away" else kind.blurb + " before Dismiss works")
+            Column(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                choices.chunked(2).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        row.forEach { k -> Chip(k.label, kind == k, Modifier.weight(1f)) { onChange(a.copy(booster = k.name)) } }
+                        if (row.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
+                if (kind != BoosterKind.OFF) {
+                    Spacer(Modifier.height(4.dp))
+                    DText("Difficulty", 13.sp, p.muted)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        BOOSTER_LEVELS.forEachIndexed { i, l -> Chip(l, a.boosterLevel == i, Modifier.weight(1f)) { onChange(a.copy(boosterLevel = i)) } }
+                    }
+                    DText("How many in a row", 13.sp, p.muted)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        (1..3).forEach { n -> Chip("$n", a.boosterRounds == n, Modifier.weight(1f)) { onChange(a.copy(boosterRounds = n)) } }
+                    }
+                    DText("Tip: Preview alarm lets you try it.", 13.sp, p.muted)
+                }
+            }
+            Divider()
+            SettingRow("Snooze limit", WakeRules.snoozeText(a.snoozeLimit))
+            Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                SNOOZE_LIMITS.forEach { n ->
+                    Chip(when (n) { -1 -> "Any"; 0 -> "None"; else -> "$n" }, a.snoozeLimit == n, Modifier.weight(1f)) { onChange(a.copy(snoozeLimit = n)) }
+                }
+            }
+            Divider()
+            SettingRow(
+                "Still up? check",
+                "5 min after you dismiss, DawnHawk asks if you're up. No tap within a minute and the alarm rings again.",
+            ) { DbSwitch(a.stillUp, { onChange(a.copy(stillUp = it)) }, "Still up? check") }
+            Divider()
+            SettingRow(
+                "Count toward wake streak",
+                "Dismiss within 15 min of the first ring to keep your streak going",
+            ) { DbSwitch(a.streak, { onChange(a.copy(streak = it)) }, "Count toward wake streak") }
+            Divider()
+            SettingRow(
+                "Lock this alarm",
+                if (a.lockHours == 0) "Off" else "For ${a.lockHours} hr before it rings, it can't be changed, turned off or dismissed early",
+            )
+            Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                LOCK_HOURS.forEach { h -> Chip(if (h == 0) "Off" else "$h hr", a.lockHours == h, Modifier.weight(1f)) { onChange(a.copy(lockHours = h)) } }
+            }
         }
     }
 }

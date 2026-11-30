@@ -7,6 +7,7 @@ An alarm clock for Android, Windows, macOS (Apple Silicon) and Linux. (DawnHawk 
 - **Clock**: analog and digital time with seconds, live weather (GPS and saved cities), and world clocks
 - **Alarms**: repeat days, labels, custom sounds (any audio file on your phone), gradually increasing volume, vibration, snooze
 - **Dismiss early**: up before your alarm? Dismiss its next ring from the alarm list, the "Upcoming alarm" notification (Android), or the tray or menu bar icon (Windows, macOS, Linux)
+- **Wake-up extras** (each optional, per alarm, and free): **Brain Boosters** to solve before Dismiss works (Quick math, Word untangle, Light-up recall, Copy the code, Catch the dots; Shake it and Lights on on Android), a **snooze limit**, a **Still up? check** a few minutes after you dismiss, a **wake streak** with milestones, and an **alarm lock** so it can't be turned off or dismissed early in the hours before it rings
 - **Wake to the radio**: any station as an alarm sound (falls back to the alarm tone if the station can't play)
 - **Sleep sounds** on the Clock page in every style: rain, ocean, fan, crickets, fireplace, white/pink/brown noise, with a timer that fades out
 - **Styles**: DawnHawk, Dawn and Dusk (sky backgrounds), Stock, Modern, Colors, Retro, Radio (with a world radio tuner), Terminal and Classic, each in light and dark

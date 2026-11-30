@@ -40,7 +40,15 @@ class AlarmService : Service() {
         val canSnooze: Boolean,
         val snoozeMinutes: Int,
         val gradual: Boolean,
-    )
+        /** A BoosterKind name: what has to be done before Dismiss works. */
+        val booster: String = "OFF",
+        val boosterLevel: Int = 1,
+        val boosterRounds: Int = 1,
+        val snoozesLeft: Int = Int.MAX_VALUE,
+    ) {
+        val needsBooster get() = BoosterKind.of(booster) != BoosterKind.OFF
+        val isCheck get() = kind == Scheduler.KIND_CHECK
+    }
 
     companion object {
         const val ACTION_RING = "com.adamglassner.larksong.action.RING"
@@ -53,9 +61,20 @@ class AlarmService : Service() {
         const val EXTRA_RAMP = "previewRamp"
         const val EXTRA_VIBRATE = "previewVibrate"
         const val EXTRA_LABEL = "previewLabel"
+        const val EXTRA_BOOSTER = "previewBooster"
+        const val EXTRA_LEVEL = "previewLevel"
+        const val EXTRA_ROUNDS = "previewRounds"
 
         private const val NOTIF_ID = 77
         private const val AUTO_STOP_MS = 10 * 60_000L
+        /** Solving a Brain Booster gets longer before the alarm gives up. */
+        private const val AUTO_STOP_BOOSTER_MS = 30 * 60_000L
+        /** While you work on a booster the alarm goes quiet, then comes back if you stop. */
+        private const val QUIET_MS = 20_000L
+        @Volatile private var quietUntil = 0L
+
+        /** Called on every tap or key while solving a booster. */
+        fun quiet() { quietUntil = System.currentTimeMillis() + QUIET_MS }
 
         private val _ringing = MutableStateFlow<Ringing?>(null)
         val ringing: StateFlow<Ringing?> = _ringing.asStateFlow()
@@ -101,10 +120,15 @@ class AlarmService : Service() {
             ACTION_RING -> ring(intent)
             ACTION_SNOOZE -> {
                 val r = _ringing.value
-                if (r != null && r.canSnooze) Store.alarm(r.id)?.let { Scheduler.snooze(this, it) }
+                if (r != null && r.canSnooze) Store.alarm(r.id)?.let { a ->
+                    if (WakeRules.canSnooze(a)) {
+                        Store.upsertAlarm(a.copy(snoozesUsed = a.snoozesUsed + 1))
+                        Scheduler.snooze(this, a)
+                    }
+                }
                 finish()
             }
-            ACTION_STOP -> finish()
+            ACTION_STOP -> { _ringing.value?.let { dismissed(it) }; finish() }
             else -> if (_ringing.value == null) finish()
         }
         return START_NOT_STICKY
@@ -125,6 +149,9 @@ class AlarmService : Service() {
         val rampSec: Int
         val vibrate: Boolean
         val canSnooze: Boolean
+        var booster = "OFF"
+        var level = 1
+        var rounds = 1
         when (kind) {
             Scheduler.KIND_TIMER -> {
                 title = "Time's up"
@@ -139,16 +166,35 @@ class AlarmService : Service() {
                 rampSec = intent.getIntExtra(EXTRA_RAMP, 30)
                 vibrate = intent.getBooleanExtra(EXTRA_VIBRATE, true)
                 canSnooze = false
+                booster = intent.getStringExtra(EXTRA_BOOSTER) ?: "OFF"
+                level = intent.getIntExtra(EXTRA_LEVEL, 1); rounds = intent.getIntExtra(EXTRA_ROUNDS, 1)
+            }
+            Scheduler.KIND_CHECK -> {
+                // "Still up?": a softer ring that only needs a tap.
+                title = "Still up?"
+                soundUri = alarm?.soundUri; soundName = alarm?.soundName ?: "Default alarm"
+                gradual = false; rampSec = 0; vibrate = true; canSnooze = false
             }
             else -> {
                 title = alarm?.label?.ifBlank { null } ?: "Alarm"
                 soundUri = alarm?.soundUri; soundName = alarm?.soundName ?: "Default alarm"
                 gradual = alarm?.gradual ?: false; rampSec = alarm?.rampSeconds ?: 60
-                vibrate = alarm?.vibrate ?: true; canSnooze = alarm != null
+                vibrate = alarm?.vibrate ?: true; canSnooze = alarm != null && WakeRules.canSnooze(alarm)
+                if (alarm != null) {
+                    booster = alarm.booster; level = alarm.boosterLevel; rounds = alarm.boosterRounds
+                    // A fresh ring (not a snooze) starts the clock for the wake streak.
+                    if (kind == Scheduler.KIND_ALARM) {
+                        Store.upsertAlarm(alarm.copy(snoozesUsed = 0, ringStartedAt = System.currentTimeMillis()))
+                    }
+                }
             }
         }
-
-        val r = Ringing(kind, id, title, soundName, if (gradual) 0f else 1f, canSnooze, alarm?.snoozeMinutes ?: 10, gradual)
+        val fresh = Store.alarm(id)
+        val r = Ringing(
+            kind, id, title, soundName, if (gradual) 0f else 1f, canSnooze, alarm?.snoozeMinutes ?: 10, gradual,
+            booster, level, rounds, fresh?.let { WakeRules.snoozesLeft(it) } ?: Int.MAX_VALUE,
+        )
+        quietUntil = 0L
         _ringing.value = r
 
         val n = buildNotification(r)
@@ -156,10 +202,15 @@ class AlarmService : Service() {
         ServiceCompat.startForeground(this, NOTIF_ID, n, type)
 
         val pm = getSystemService(PowerManager::class.java)
-        wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "dawnhawk:ring").apply { acquire(AUTO_STOP_MS + 5_000) }
+        val stopAfter = when {
+            r.isCheck -> WakeRules.STILL_UP_ANSWER_MS
+            r.needsBooster -> AUTO_STOP_BOOSTER_MS
+            else -> AUTO_STOP_MS
+        }
+        wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "dawnhawk:ring").apply { acquire(stopAfter + 5_000) }
 
         takeFocus()
-        currentVolume = if (gradual) 0.02f else 1f
+        currentVolume = if (r.isCheck) 0.35f else if (gradual) 0.02f else 1f
         val radioUrl = RadioAlarm.url(soundUri)
         if (radioUrl != null) {
             com.adamglassner.larksong.radio.Radio.stop() // the alarm's own player takes over
@@ -173,7 +224,8 @@ class AlarmService : Service() {
             rampMs = rampSec.coerceAtLeast(5) * 1000L
             handler.post(rampTick)
         }
-        handler.postDelayed(autoStop, AUTO_STOP_MS)
+        handler.post(quietTick)
+        handler.postDelayed(autoStop, stopAfter)
 
         try {
             startActivity(Intent(this, RingActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -187,14 +239,60 @@ class AlarmService : Service() {
             val frac = ((System.currentTimeMillis() - rampStart).toFloat() / rampMs).coerceIn(0f, 1f)
             val vol = (frac * frac).coerceAtLeast(0.02f)
             currentVolume = vol
-            runCatching { player?.setVolume(vol, vol) }
-            runCatching { radioPlayer?.volume = vol }
+            applyVolume()
             _ringing.value = _ringing.value?.copy(volume = frac)
             if (frac < 1f) handler.postDelayed(this, 200)
         }
     }
 
-    private val autoStop = Runnable { finish() }
+    private fun applyVolume() {
+        val vol = if (System.currentTimeMillis() < quietUntil) minOf(currentVolume, 0.12f) else currentVolume
+        runCatching { player?.setVolume(vol, vol) }
+        runCatching { radioPlayer?.volume = vol }
+    }
+
+    private var lastQuiet = false
+    private val quietTick = object : Runnable {
+        override fun run() {
+            val q = System.currentTimeMillis() < quietUntil
+            if (q != lastQuiet) { lastQuiet = q; applyVolume() }
+            handler.postDelayed(this, 250)
+        }
+    }
+
+    /** Nobody answered: a missed morning for the streak, and a missed "Still up?" rings the alarm again. */
+    private val autoStop = Runnable {
+        val r = _ringing.value
+        val a = r?.let { Store.alarm(it.id) }
+        if (r != null && a != null) {
+            when (r.kind) {
+                Scheduler.KIND_ALARM, Scheduler.KIND_SNOOZE -> {
+                    if (a.streak) Store.recordWake(WakeRules.epochDay(a.ringStartedAt.takeIf { it > 0 } ?: System.currentTimeMillis()), false)
+                    Store.upsertAlarm(a.copy(snoozesUsed = 0))
+                }
+                Scheduler.KIND_CHECK -> {
+                    if (a.streak) Store.recordWake(WakeRules.epochDay(a.ringStartedAt.takeIf { it > 0 } ?: System.currentTimeMillis()), false, overwrite = true)
+                    stopPlayback()
+                    ring(Intent(this, AlarmService::class.java).putExtra(Scheduler.EXTRA_KIND, Scheduler.KIND_SNOOZE).putExtra(Scheduler.EXTRA_ID, a.id))
+                    return@Runnable
+                }
+            }
+        }
+        finish()
+    }
+
+    /** Dismissed by you: scores the wake streak and books the "Still up?" check. */
+    private fun dismissed(r: Ringing) {
+        if (r.kind != Scheduler.KIND_ALARM && r.kind != Scheduler.KIND_SNOOZE) return
+        val a = Store.alarm(r.id) ?: return
+        val now = System.currentTimeMillis()
+        if (a.streak) {
+            val start = a.ringStartedAt.takeIf { it > 0 } ?: now
+            Store.recordWake(WakeRules.epochDay(start), now - start <= WakeRules.ON_TIME_MS)
+        }
+        Store.upsertAlarm(a.copy(snoozesUsed = 0))
+        if (a.stillUp) Scheduler.scheduleCheck(this, a.id, now + WakeRules.STILL_UP_DELAY_MS)
+    }
 
     /**
      * Wake to the radio: plays the station on the alarm volume. If it can't start within
@@ -292,12 +390,18 @@ class AlarmService : Service() {
             .setFullScreenIntent(full, true)
             .setContentIntent(full)
         if (r.canSnooze) b.addAction(0, "Snooze ${r.snoozeMinutes} min", snooze)
-        b.addAction(0, if (r.kind == Scheduler.KIND_TIMER) "Stop" else "Dismiss", stop)
+        when {
+            // A Brain Booster has to be solved on the alarm screen, so there's no shortcut here.
+            r.needsBooster && r.kind != Scheduler.KIND_PREVIEW -> b.setContentText("Open DawnHawk and finish your Brain Booster to dismiss")
+            r.isCheck -> b.addAction(0, "I'm up", stop)
+            else -> b.addAction(0, if (r.kind == Scheduler.KIND_TIMER) "Stop" else "Dismiss", stop)
+        }
         return b.build()
     }
 
     private fun stopPlayback() {
         handler.removeCallbacks(rampTick)
+        handler.removeCallbacks(quietTick)
         handler.removeCallbacks(autoStop)
         handler.removeCallbacks(radioWatchdog)
         runCatching { radioPlayer?.release() }

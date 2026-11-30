@@ -73,6 +73,7 @@ fun ringText(at: Long, use24: Boolean): String {
 
 /** Dismisses an alarm's next ring and says so. */
 fun dismissNextAndTell(a: Alarm, use24: Boolean) {
+    if (Scheduler.isLocked(a)) { Notices.show("This alarm is locked until it rings"); return }
     val was = ringText(Scheduler.nextTrigger(a), use24)
     val u = Scheduler.dismissNext(a)
     Notices.show(if (u.enabled) "Dismissed $was. Next: ${ringText(Scheduler.nextTrigger(u), use24)}" else "Dismissed $was")

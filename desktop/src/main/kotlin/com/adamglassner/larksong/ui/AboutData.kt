@@ -42,6 +42,14 @@ data class Release(val version: String, val date: String, val changes: List<Stri
 
 /** The change log shown in Settings → About → What's new (newest first). */
 val CHANGELOG = listOf(
+    Release("3.1.0", "November 2026", listOf(
+        "Brain Boosters: make an alarm ask for a quick puzzle before Dismiss works: Quick math, Word untangle, Light-up recall, Copy the code or Catch the dots (plus Shake it and Lights on on Android), with Easy, Normal and Hard levels",
+        "Snooze limit: allow any number of snoozes, just a few, or none",
+        "Still up? check: a few minutes after you dismiss, DawnHawk makes sure you didn't fall back asleep",
+        "Wake streak: count your on-time mornings, with your best run, a two-week history and milestones",
+        "Lock an alarm in the hours before it rings so it can't be turned off or dismissed early",
+        "Every one is an optional switch for each alarm, and like the rest of DawnHawk they're free: no sign-up quiz, no subscription",
+    )),
     Release("3.0.0", "November 2026", listOf(
         "Larksong is now DawnHawk, joining the Bytehawk Studio family of Hawk apps",
         "Android updates in place and keeps your alarms; on Windows, macOS and Linux your alarms and settings come over by themselves",

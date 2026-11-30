@@ -27,6 +27,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.adamglassner.larksong.ui.BoosterPanel
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -92,6 +98,29 @@ private fun RingScreen(r: AlarmService.Ringing, use24: Boolean, onSnooze: () -> 
     val now by rememberNow(1000L)
     val t = LocalDateTime.ofInstant(Instant.ofEpochMilli(now), ZoneId.systemDefault())
     val isTimer = r.kind == Scheduler.KIND_TIMER
+    var solving by remember(r.kind, r.id) { mutableStateOf(false) }
+    if (solving) {
+        Box(Modifier.fillMaxSize().background(p.bg).windowInsetsPadding(WindowInsets.systemBars)) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 20.dp)) {
+                Row(verticalAlignment = Alignment.Bottom) {
+                    DText(clockDigits(t.hour, t.minute, use24), 28.sp, p.text, FontWeight.Bold, family = db.f.display)
+                    if (!use24) DText(" " + ampm(t.hour), 14.sp, p.muted, FontWeight.Bold, modifier = Modifier.padding(bottom = 4.dp))
+                    Spacer(Modifier.weight(1f))
+                    DText(r.title, 15.sp, p.muted, FontWeight.Bold)
+                }
+                Spacer(Modifier.height(18.dp))
+                BoosterPanel(
+                    com.adamglassner.larksong.alarm.BoosterKind.of(r.booster), r.boosterLevel, r.boosterRounds,
+                    onActivity = { AlarmService.quiet() },
+                    onSolved = onStop,
+                    onBack = { solving = false },
+                )
+                Spacer(Modifier.height(16.dp))
+                DText("The alarm stays quiet while you work on it, and comes back if you stop.", 13.sp, p.muted)
+            }
+        }
+        return
+    }
     Box(Modifier.fillMaxSize().background(p.bg).windowInsetsPadding(WindowInsets.systemBars)) {
         Column(
             Modifier.fillMaxSize().padding(horizontal = 28.dp, vertical = 32.dp),
@@ -129,14 +158,22 @@ private fun RingScreen(r: AlarmService.Ringing, use24: Boolean, onSnooze: () -> 
                 }
             }
             Spacer(Modifier.height(10.dp))
-            DText(r.soundName, 13.sp, p.muted)
+            DText(if (r.isCheck) "Tap I'm up within a minute, or your alarm rings again" else r.soundName, 13.sp, p.muted)
 
             Spacer(Modifier.weight(1f))
             if (r.canSnooze) {
-                BigButton("Snooze ${r.snoozeMinutes} min", Modifier.fillMaxWidth(), primary = false, onClick = onSnooze)
+                val left = if (r.snoozesLeft in 1..20) " · ${r.snoozesLeft} left" else ""
+                BigButton("Snooze ${r.snoozeMinutes} min$left", Modifier.fillMaxWidth(), primary = false, onClick = onSnooze)
+                Spacer(Modifier.height(14.dp))
+            } else if (r.kind == Scheduler.KIND_ALARM || r.kind == Scheduler.KIND_SNOOZE) {
+                DText("No snoozes left", 14.sp, p.muted)
                 Spacer(Modifier.height(14.dp))
             }
-            BigButton(if (isTimer) "Stop" else "Dismiss", Modifier.fillMaxWidth(), onClick = onStop)
+            when {
+                r.isCheck -> BigButton("I'm up", Modifier.fillMaxWidth(), onClick = onStop)
+                r.needsBooster -> BigButton("Dismiss · Brain Booster", Modifier.fillMaxWidth()) { AlarmService.quiet(); solving = true }
+                else -> BigButton(if (isTimer) "Stop" else "Dismiss", Modifier.fillMaxWidth(), onClick = onStop)
+            }
         }
     }
 }

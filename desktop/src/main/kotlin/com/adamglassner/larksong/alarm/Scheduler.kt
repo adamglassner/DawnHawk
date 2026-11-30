@@ -20,11 +20,13 @@ object Scheduler {
     const val KIND_SNOOZE = "snooze"
     const val KIND_TIMER = "timer"
     const val KIND_PREVIEW = "preview"
+    const val KIND_CHECK = "check"
 
     /** A missed alarm still rings if the PC wakes up within this window. */
     private const val LATE_GRACE_MS = 30 * 60_000L
 
     private val snoozes = ConcurrentHashMap<Int, Long>()
+    private val checks = ConcurrentHashMap<Int, Long>()
 
     /** How long before an alarm the "Upcoming alarm" notification appears. */
     const val UPCOMING_MS = 2 * 60 * 60 * 1000L
@@ -68,6 +70,10 @@ object Scheduler {
      * A one-time alarm is turned off; a repeating one rings again on its next day.
      */
     fun dismissNext(a: Alarm): Alarm {
+        if (isLocked(a)) return a
+        val at = nextTrigger(a)
+        // Up before a streak alarm (within the couple of hours before it) counts as on time.
+        if (a.streak && at - System.currentTimeMillis() <= UPCOMING_MS) Store.recordWake(WakeRules.epochDay(at), true)
         val updated = if (a.days.isEmpty()) a.copy(enabled = false, skipUntil = 0L) else a.copy(skipUntil = nextTrigger(a))
         Store.upsertAlarm(updated)
         return updated
@@ -87,7 +93,13 @@ object Scheduler {
 
     // The engine reads alarms straight from the store, so these only manage snoozes.
     fun schedule(@Suppress("UNUSED_PARAMETER") a: Alarm) {}
-    fun cancel(id: Int) { snoozes.remove(id) }
+    fun cancel(id: Int) { snoozes.remove(id); checks.remove(id) }
+
+    /** True while a locked alarm can't be turned off, edited, deleted or dismissed early. */
+    fun isLocked(a: Alarm): Boolean = WakeRules.isLocked(a, nextTrigger(a))
+
+    /** Books the "Still up?" check after an alarm is dismissed. */
+    fun scheduleCheck(id: Int, at: Long) { checks[id] = at }
     fun snooze(a: Alarm) { snoozes[a.id] = System.currentTimeMillis() + a.snoozeMinutes * 60_000L }
     fun cancelSnooze(id: Int) { snoozes.remove(id) }
     fun scheduleTimer(@Suppress("UNUSED_PARAMETER") endAt: Long) {}
@@ -122,6 +134,13 @@ object Scheduler {
                 if (at <= now) {
                     snoozes.remove(id)
                     if (Store.alarm(id) != null) AlarmService.ring(KIND_SNOOZE, id)
+                }
+            }
+
+            for ((id, at) in checks.entries.toList()) {
+                if (at <= now) {
+                    checks.remove(id)
+                    if (Store.alarm(id) != null && now - at <= LATE_GRACE_MS) AlarmService.ring(KIND_CHECK, id)
                 }
             }
 

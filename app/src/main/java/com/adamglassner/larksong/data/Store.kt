@@ -27,7 +27,32 @@ data class Alarm(
     val snoozeMinutes: Int = 10,
     /** The ring at this time (epoch ms) was dismissed ahead of time; the alarm next rings after it. */
     val skipUntil: Long = 0L,
+    /** Brain Booster to solve before Dismiss works: a BoosterKind name ("OFF" for none). */
+    val booster: String = "OFF",
+    /** 0 = easy, 1 = normal, 2 = hard. */
+    val boosterLevel: Int = 1,
+    /** How many boosters in a row. */
+    val boosterRounds: Int = 1,
+    /** Most snoozes allowed per ring: -1 = no limit, 0 = no snoozing. */
+    val snoozeLimit: Int = -1,
+    /** A few minutes after Dismiss, ask "Still up?" and ring again if there's no answer. */
+    val stillUp: Boolean = false,
+    /** Counts toward the wake streak. */
+    val streak: Boolean = false,
+    /** Locks the alarm (no turning off, editing, deleting or dismissing early) this many hours before it rings; 0 = never. */
+    val lockHours: Int = 0,
+    // Bookkeeping for the current ring.
+    val snoozesUsed: Int = 0,
+    val ringStartedAt: Long = 0L,
 )
+
+/** One morning in the wake streak: [day] is an epoch day, [won] is true when you got up on time. */
+data class WakeDay(val day: Long, val won: Boolean)
+
+data class StreakStats(val current: Int, val best: Int, val wins: Int, val misses: Int, /** The last 14 days, oldest first: true = up on time, false = missed, null = no tracked alarm. */ val recent: List<Boolean?>)
+
+/** Streak milestones, in days. */
+val STREAK_MILESTONES = listOf(3, 7, 14, 30, 60, 100, 365)
 
 data class City(val name: String, val region: String, val lat: Double, val lon: Double)
 
@@ -109,6 +134,10 @@ object Store {
     private val _stopwatch = MutableStateFlow(StopwatchState())
     val stopwatch: StateFlow<StopwatchState> = _stopwatch.asStateFlow()
 
+    private val _wakeLog = MutableStateFlow<List<WakeDay>>(emptyList())
+    /** Wake streak history, oldest first. */
+    val wakeLog: StateFlow<List<WakeDay>> = _wakeLog.asStateFlow()
+
     @Volatile private var loaded = false
 
     @Synchronized
@@ -119,6 +148,7 @@ object Store {
         _settings.value = runCatching { parseSettings(prefs.getString("settings", null)) }.getOrDefault(Settings())
         _timer.value = runCatching { parseTimer(prefs.getString("timer", null)) }.getOrDefault(TimerState())
         _stopwatch.value = runCatching { parseStopwatch(prefs.getString("stopwatch", null)) }.getOrDefault(StopwatchState())
+        _wakeLog.value = runCatching { parseWakeLog(prefs.getString("wakeLog", null)) }.getOrDefault(emptyList())
         loaded = true
     }
 
@@ -139,6 +169,39 @@ object Store {
         val list = _alarms.value.filter { it.id != id }
         _alarms.value = list
         prefs.edit().putString("alarms", alarmsJson(list)).apply()
+    }
+
+    /**
+     * Records a morning for the wake streak. The first result for a day stands, unless [overwrite]
+     * (a missed "Still up?" check turns a win into a miss).
+     */
+    @Synchronized
+    fun recordWake(day: Long, won: Boolean, overwrite: Boolean = false) {
+        val list = _wakeLog.value.toMutableList()
+        val i = list.indexOfFirst { it.day == day }
+        if (i >= 0) {
+            if (!overwrite || list[i].won == won) return
+            list[i] = WakeDay(day, won)
+        } else {
+            list.add(WakeDay(day, won))
+        }
+        list.sortBy { it.day }
+        val kept = list.takeLast(800)
+        _wakeLog.value = kept
+        prefs.edit().putString("wakeLog", JSONArray().apply {
+            kept.forEach { put(JSONObject().apply { put("d", it.day); put("w", it.won) }) }
+        }.toString()).apply()
+    }
+
+    fun clearWakeLog() {
+        _wakeLog.value = emptyList()
+        prefs.edit().putString("wakeLog", "[]").apply()
+    }
+
+    private fun parseWakeLog(s: String?): List<WakeDay> {
+        if (s.isNullOrEmpty()) return emptyList()
+        val a = JSONArray(s)
+        return (0 until a.length()).map { val o = a.getJSONObject(it); WakeDay(o.getLong("d"), o.getBoolean("w")) }.sortedBy { it.day }
     }
 
     fun updateSettings(f: (Settings) -> Settings) {
@@ -244,6 +307,10 @@ object Store {
                 put("vibrate", a.vibrate); put("gradual", a.gradual)
                 put("ramp", a.rampSeconds); put("snooze", a.snoozeMinutes)
                 if (a.skipUntil > System.currentTimeMillis()) put("skipUntil", a.skipUntil)
+                put("booster", a.booster); put("boosterLevel", a.boosterLevel); put("boosterRounds", a.boosterRounds)
+                put("snoozeLimit", a.snoozeLimit); put("stillUp", a.stillUp); put("streak", a.streak); put("lockHours", a.lockHours)
+                if (a.snoozesUsed > 0) put("snoozesUsed", a.snoozesUsed)
+                if (a.ringStartedAt > 0) put("ringStartedAt", a.ringStartedAt)
             })
         }
     }.toString()
@@ -267,6 +334,15 @@ object Store {
                 rampSeconds = o.optInt("ramp", 60),
                 snoozeMinutes = o.optInt("snooze", 10),
                 skipUntil = o.optLong("skipUntil", 0L),
+                booster = o.optString("booster", "OFF"),
+                boosterLevel = o.optInt("boosterLevel", 1).coerceIn(0, 2),
+                boosterRounds = o.optInt("boosterRounds", 1).coerceIn(1, 5),
+                snoozeLimit = o.optInt("snoozeLimit", -1),
+                stillUp = o.optBoolean("stillUp", false),
+                streak = o.optBoolean("streak", false),
+                lockHours = o.optInt("lockHours", 0).coerceIn(0, 24),
+                snoozesUsed = o.optInt("snoozesUsed", 0),
+                ringStartedAt = o.optLong("ringStartedAt", 0L),
             )
         }
     }
@@ -364,4 +440,17 @@ object Store {
         val laps = o.optJSONArray("laps") ?: JSONArray()
         return StopwatchState(o.optLong("base", 0L), o.optLong("startedAt", 0L), (0 until laps.length()).map { laps.getLong(it) })
     }
+}
+
+/** Current and best streaks, totals and the last two weeks of the wake log. */
+fun streakStats(log: List<WakeDay>, today: Long = java.time.LocalDate.now().toEpochDay()): StreakStats {
+    var best = 0
+    var run = 0
+    log.forEach { d -> run = if (d.won) run + 1 else 0; if (run > best) best = run }
+    // A missed day breaks the streak; days with no tracked alarm (weekends off, say) don't.
+    var current = 0
+    for (d in log.asReversed()) { if (d.won) current++ else break }
+    val byDay = log.associateBy { it.day }
+    val recent = (13 downTo 0).map { byDay[today - it]?.won }
+    return StreakStats(current, best, log.count { it.won }, log.count { !it.won }, recent)
 }

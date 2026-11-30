@@ -7,6 +7,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.defaultScrollbarStyle
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -253,6 +255,38 @@ fun RingToast(r: AlarmService.Ringing, use24: Boolean) {
     val now by rememberNow(1000L)
     val t = LocalDateTime.ofInstant(Instant.ofEpochMilli(now), ZoneId.systemDefault())
     val isTimer = r.kind == Scheduler.KIND_TIMER
+    val solving by AlarmService.solving.collectAsState()
+    val dismissNow: () -> Unit = {
+        if (r.needsBooster) {
+            AlarmService.quiet()
+            AlarmService.solving.value = true
+        } else if (isTimer || r.kind == Scheduler.KIND_PREVIEW) {
+            AlarmService.stop()
+        } else {
+            AlarmService.dismiss()
+        }
+    }
+    if (solving) {
+        Column(
+            Modifier.fillMaxSize().background(p.surface).border(BorderStroke(1.dp, p.border))
+                .verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.foundation.Image(painterResource("icon.png"), null, Modifier.size(16.dp))
+                Spacer(Modifier.width(8.dp))
+                DText("${r.title} · ${formatTime(t.hour, t.minute, use24)}", 12.sp, p.muted, modifier = Modifier.weight(1f))
+            }
+            BoosterPanel(
+                com.adamglassner.larksong.alarm.BoosterKind.of(r.booster), r.boosterLevel, r.boosterRounds,
+                onActivity = { AlarmService.quiet() },
+                onSolved = { if (r.kind == Scheduler.KIND_PREVIEW) AlarmService.stop() else AlarmService.dismiss() },
+                onBack = { AlarmService.solving.value = false },
+            )
+            DText("The alarm stays quiet while you work on it, and comes back if you stop.", 12.sp, p.muted)
+        }
+        return
+    }
     Column(
         Modifier.fillMaxSize().background(p.surface).border(BorderStroke(1.dp, p.border)).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -261,7 +295,7 @@ fun RingToast(r: AlarmService.Ringing, use24: Boolean) {
             androidx.compose.foundation.Image(painterResource("icon.png"), null, Modifier.size(16.dp))
             Spacer(Modifier.width(8.dp))
             DText("DawnHawk", 12.sp, p.muted, modifier = Modifier.weight(1f))
-            FIconButton(DbIcons.Close, if (isTimer) "Stop" else "Dismiss", size = 28.dp) { AlarmService.stop() }
+            if (!r.needsBooster) FIconButton(DbIcons.Close, if (isTimer) "Stop" else "Dismiss", size = 28.dp) { dismissNow() }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(44.dp).clip(RoundedCornerShape(22.dp)).background(p.accentSoft), contentAlignment = Alignment.Center) {
@@ -284,12 +318,30 @@ fun RingToast(r: AlarmService.Ringing, use24: Boolean) {
             }
             ProgressBar(r.volume)
         } else {
-            DText(r.soundName, 12.sp, p.muted, maxLines = 1)
+            DText(
+                when {
+                    r.isCheck -> "Click I'm up within a minute, or your alarm rings again"
+                    !r.canSnooze && (r.kind == Scheduler.KIND_ALARM || r.kind == Scheduler.KIND_SNOOZE) -> "No snoozes left · ${r.soundName}"
+                    else -> r.soundName
+                },
+                12.sp, p.muted, maxLines = 1,
+            )
         }
         Spacer(Modifier.weight(1f))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (r.canSnooze) FButton("Snooze ${r.snoozeMinutes} min", Modifier.weight(1f)) { AlarmService.snooze() }
-            FButton(if (isTimer) "Stop" else "Dismiss", Modifier.weight(1f), accent = true) { AlarmService.stop() }
+            if (r.canSnooze) {
+                val left = if (r.snoozesLeft in 1..20) " (${r.snoozesLeft} left)" else ""
+                FButton("Snooze ${r.snoozeMinutes} min$left", Modifier.weight(1f)) { AlarmService.snooze() }
+            }
+            FButton(
+                when {
+                    isTimer -> "Stop"
+                    r.isCheck -> "I'm up"
+                    r.needsBooster -> "Dismiss · Brain Booster"
+                    else -> "Dismiss"
+                },
+                Modifier.weight(1f), accent = true,
+            ) { dismissNow() }
         }
     }
 }

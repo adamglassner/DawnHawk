@@ -44,6 +44,9 @@ object DbIcons {
     val Trash = icon("trash", "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13")
     val Play = icon("play", "M7 4l12 8-12 8z")
     val Bell = icon("bell", "M6 16V11a6 6 0 0 1 12 0v5l2 2H4z", "M10 21h4")
+    val Lock = icon("lock", "M6 11h12v10H6z", "M8 11V8a4 4 0 0 1 8 0v3")
+    val Flame = icon("flame", "M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-6 1 1 2 2 2 4 1-3 1-6 2-9z")
+    val Bulb = icon("bulb", "M9 18h6M10 21h4", "M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z")
 
     private const val CLOUD_HI = "M7 16h10a4 4 0 0 0 0-8 6 6 0 0 0-11.6 1.8A3.2 3.2 0 0 0 7 16z"
     val WxClear = Sun
